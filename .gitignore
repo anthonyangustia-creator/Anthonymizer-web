@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+.DS_Store
+.env
+.env.*
+
+# generated benchmark data and downloaded models
+tests/corpus/
+models/
+*.onnx

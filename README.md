@@ -1,0 +1,47 @@
+# Anthonymizer Web
+
+Browser-only version of Anthonymizer, an on-device document anonymizer for Word (.docx) and PDF files.
+
+Everything runs in the browser. Documents are never uploaded, and there is no backend. The site is static files only.
+
+## Status
+
+Baseline. This commit (tag `baseline`) is an empty skeleton so later work can be compared against a fixed starting point. No detection code yet.
+
+## Relationship to the desktop app
+
+The Windows desktop app (Python, PySide6, version 1.0) lives in the private repo `Anthonymizer`. It stays the reference engine and benchmark. This repo ports its behaviour to TypeScript:
+
+| Desktop (reference) | Web (this repo) |
+|---|---|
+| `src/detect.py` rules and scoring | `src/detect/` |
+| spaCy `en_core_web_md` | `src/ner/` (small in-browser NER model) |
+| `src/redact.py` writer and leak check | `src/redact/` |
+| `src/docxparts.py`, `src/pdfparts.py` | `src/io/` |
+| `tools/benchmark.py`, `tools/make_corpus.py` | `tools/` |
+
+Desktop baseline to compare against (120-document corpus): 78.7% automatic, 11.5% would ask, 4.6% partial, 5.1% missed.
+
+## Rules carried over from the desktop app
+
+- Fail closed: read the saved file back, and save nothing if any approved text can still be found.
+- English only; .docx and PDF; one file at a time.
+- Review modes: Guided, Semi-automatic (Cautious / Balanced / Fast), Fully automatic, each with a final preview.
+- Tags: `[NAME_1]` for people, `[COMPANY_1]` for organizations, `[IMAGE_n]` for pictures. File names use the same tags without brackets.
+- No realistic fake values. No upload of documents, ever.
+
+## Layout
+
+```
+src/detect/   rule layer (regex recognizers, scoring, word lists)
+src/ner/      in-browser NER model loading and mapping to entity types
+src/redact/   matching, replacement, read-back leak check
+src/io/       .docx and PDF reading and writing
+tools/        corpus generation and benchmark runner
+tests/        unit and regression tests
+docs/         porting notes and decisions
+```
+
+## Hosting
+
+Static files only. Prototype on GitHub Pages; release on Cloudflare Pages with the model file on R2. Serve with a strict Content-Security-Policy so the page cannot send data to other addresses.
