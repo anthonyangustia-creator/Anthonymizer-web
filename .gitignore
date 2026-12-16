@@ -9,6 +9,5 @@ coverage/
 
 # generated benchmark data and downloaded models
 tests/corpus/
-models/
+/models/
 *.onnx
-public/models/

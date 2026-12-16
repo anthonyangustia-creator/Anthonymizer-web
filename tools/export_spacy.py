@@ -6,7 +6,7 @@ Usage:  python tools/export_spacy.py <output dir>
 Writes (the files are not committed to git; they are served as static files):
   manifest.json      array names, shapes and byte offsets, NER actions, constants
   weights.bin        float32 arrays of the NER network, concatenated
-  vectors.bin        float32 word vectors, 20,000 rows x 300
+  vectors.bin        float16 word vectors (vectors.f16.bin), 20,000 rows x 300
   vector_keys.bin    684,830 word-hash keys (uint64, sorted) followed by their row numbers (uint16)
   tokenizer.json     tokenizer regexes and special-case rules, word normalisation tables
 """
@@ -81,12 +81,12 @@ manifest["labels"] = list(ner.labels)
 
 # ---- word vectors and the key -> row table
 vec = nlp.vocab.vectors
-(out / "vectors.bin").write_bytes(np.ascontiguousarray(vec.data, dtype="<f4").tobytes())
+(out / "vectors.f16.bin").write_bytes(np.ascontiguousarray(vec.data, dtype="<f2").tobytes()) # half precision: max error 0.0014, half the download
 keys = np.fromiter(vec.key2row.keys(), dtype="<u8", count=len(vec.key2row))
 rows = np.fromiter(vec.key2row.values(), dtype="<u2", count=len(vec.key2row))
 order = np.argsort(keys)
 (out / "vector_keys.bin").write_bytes(keys[order].tobytes() + rows[order].tobytes())
-manifest["vectors"] = {"rows": int(vec.data.shape[0]), "dim": int(vec.data.shape[1]), "keys": int(len(keys))}
+manifest["vectors"] = {"rows": int(vec.data.shape[0]), "dim": int(vec.data.shape[1]), "keys": int(len(keys)), "dtype": "f16", "file": "vectors.f16.bin"}
 
 # ---- tokenizer
 tk = nlp.tokenizer

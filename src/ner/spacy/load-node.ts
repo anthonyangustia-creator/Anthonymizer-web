@@ -9,10 +9,11 @@ const buf = (p: string) => {
 
 /** Load the exported model files from a folder (used by tests and the benchmark). */
 export function loadSpacyFromDir(dir: string): SpacyFiles {
+  const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf-8"));
   return {
-    manifest: JSON.parse(readFileSync(join(dir, "manifest.json"), "utf-8")),
+    manifest,
     weights: buf(join(dir, "weights.bin")),
-    vectors: buf(join(dir, "vectors.bin")),
+    vectors: buf(join(dir, manifest.vectors.file ?? "vectors.bin")),
     vectorKeys: buf(join(dir, "vector_keys.bin")),
     tokenizer: JSON.parse(readFileSync(join(dir, "tokenizer.json"), "utf-8")),
   };

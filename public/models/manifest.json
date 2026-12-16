@@ -1,0 +1,348 @@
+{
+ "arrays": {
+  "embed0.E": {
+   "shape": [
+    5000,
+    96
+   ],
+   "offset": 0
+  },
+  "embed1.E": {
+   "shape": [
+    1000,
+    96
+   ],
+   "offset": 1920000
+  },
+  "embed2.E": {
+   "shape": [
+    2500,
+    96
+   ],
+   "offset": 2304000
+  },
+  "embed3.E": {
+   "shape": [
+    2500,
+    96
+   ],
+   "offset": 3264000
+  },
+  "static.W": {
+   "shape": [
+    96,
+    300
+   ],
+   "offset": 4224000
+  },
+  "mix0.W": {
+   "shape": [
+    96,
+    3,
+    480
+   ],
+   "offset": 4339200
+  },
+  "mix0.b": {
+   "shape": [
+    96,
+    3
+   ],
+   "offset": 4892160
+  },
+  "mix0.G": {
+   "shape": [
+    96
+   ],
+   "offset": 4893312
+  },
+  "mix0.beta": {
+   "shape": [
+    96
+   ],
+   "offset": 4893696
+  },
+  "mix1.W": {
+   "shape": [
+    96,
+    3,
+    288
+   ],
+   "offset": 4894080
+  },
+  "mix1.b": {
+   "shape": [
+    96,
+    3
+   ],
+   "offset": 5225856
+  },
+  "mix1.G": {
+   "shape": [
+    96
+   ],
+   "offset": 5227008
+  },
+  "mix1.beta": {
+   "shape": [
+    96
+   ],
+   "offset": 5227392
+  },
+  "mix2.W": {
+   "shape": [
+    96,
+    3,
+    288
+   ],
+   "offset": 5227776
+  },
+  "mix2.b": {
+   "shape": [
+    96,
+    3
+   ],
+   "offset": 5559552
+  },
+  "mix2.G": {
+   "shape": [
+    96
+   ],
+   "offset": 5560704
+  },
+  "mix2.beta": {
+   "shape": [
+    96
+   ],
+   "offset": 5561088
+  },
+  "mix3.W": {
+   "shape": [
+    96,
+    3,
+    288
+   ],
+   "offset": 5561472
+  },
+  "mix3.b": {
+   "shape": [
+    96,
+    3
+   ],
+   "offset": 5893248
+  },
+  "mix3.G": {
+   "shape": [
+    96
+   ],
+   "offset": 5894400
+  },
+  "mix3.beta": {
+   "shape": [
+    96
+   ],
+   "offset": 5894784
+  },
+  "mix4.W": {
+   "shape": [
+    96,
+    3,
+    288
+   ],
+   "offset": 5895168
+  },
+  "mix4.b": {
+   "shape": [
+    96,
+    3
+   ],
+   "offset": 6226944
+  },
+  "mix4.G": {
+   "shape": [
+    96
+   ],
+   "offset": 6228096
+  },
+  "mix4.beta": {
+   "shape": [
+    96
+   ],
+   "offset": 6228480
+  },
+  "proj.W": {
+   "shape": [
+    64,
+    96
+   ],
+   "offset": 6228864
+  },
+  "proj.b": {
+   "shape": [
+    64
+   ],
+   "offset": 6253440
+  },
+  "upper.W": {
+   "shape": [
+    74,
+    64
+   ],
+   "offset": 6253696
+  },
+  "upper.b": {
+   "shape": [
+    74
+   ],
+   "offset": 6272640
+  },
+  "lower.W": {
+   "shape": [
+    3,
+    64,
+    2,
+    64
+   ],
+   "offset": 6272936
+  },
+  "lower.b": {
+   "shape": [
+    64,
+    2
+   ],
+   "offset": 6371240
+  },
+  "lower.pad": {
+   "shape": [
+    1,
+    3,
+    64,
+    2
+   ],
+   "offset": 6371752
+  }
+ },
+ "constants": {
+  "seeds": [
+   8,
+   9,
+   10,
+   11
+  ],
+  "rows": [
+   5000,
+   1000,
+   2500,
+   2500
+  ],
+  "width": 96,
+  "windowDepth": 4,
+  "nP": 3,
+  "nF": 3,
+  "hidden": 64,
+  "lowerP": 2
+ },
+ "actions": [
+  "B-ORG",
+  "B-DATE",
+  "B-PERSON",
+  "B-GPE",
+  "B-MONEY",
+  "B-CARDINAL",
+  "B-NORP",
+  "B-PERCENT",
+  "B-WORK_OF_ART",
+  "B-LOC",
+  "B-TIME",
+  "B-QUANTITY",
+  "B-FAC",
+  "B-EVENT",
+  "B-ORDINAL",
+  "B-PRODUCT",
+  "B-LAW",
+  "B-LANGUAGE",
+  "I-ORG",
+  "I-DATE",
+  "I-PERSON",
+  "I-GPE",
+  "I-MONEY",
+  "I-CARDINAL",
+  "I-NORP",
+  "I-PERCENT",
+  "I-WORK_OF_ART",
+  "I-LOC",
+  "I-TIME",
+  "I-QUANTITY",
+  "I-FAC",
+  "I-EVENT",
+  "I-ORDINAL",
+  "I-PRODUCT",
+  "I-LAW",
+  "I-LANGUAGE",
+  "L-ORG",
+  "L-DATE",
+  "L-PERSON",
+  "L-GPE",
+  "L-MONEY",
+  "L-CARDINAL",
+  "L-NORP",
+  "L-PERCENT",
+  "L-WORK_OF_ART",
+  "L-LOC",
+  "L-TIME",
+  "L-QUANTITY",
+  "L-FAC",
+  "L-EVENT",
+  "L-ORDINAL",
+  "L-PRODUCT",
+  "L-LAW",
+  "L-LANGUAGE",
+  "U-ORG",
+  "U-DATE",
+  "U-PERSON",
+  "U-GPE",
+  "U-MONEY",
+  "U-CARDINAL",
+  "U-NORP",
+  "U-PERCENT",
+  "U-WORK_OF_ART",
+  "U-LOC",
+  "U-TIME",
+  "U-QUANTITY",
+  "U-FAC",
+  "U-EVENT",
+  "U-ORDINAL",
+  "U-PRODUCT",
+  "U-LAW",
+  "U-LANGUAGE",
+  "U-",
+  "O"
+ ],
+ "labels": [
+  "CARDINAL",
+  "DATE",
+  "EVENT",
+  "FAC",
+  "GPE",
+  "LANGUAGE",
+  "LAW",
+  "LOC",
+  "MONEY",
+  "NORP",
+  "ORDINAL",
+  "ORG",
+  "PERCENT",
+  "PERSON",
+  "PRODUCT",
+  "QUANTITY",
+  "TIME",
+  "WORK_OF_ART"
+ ],
+ "vectors": {
+  "rows": 20000,
+  "dim": 300,
+  "keys": 684830,
+  "dtype": "f16",
+  "file": "vectors.f16.bin"
+ }
+}

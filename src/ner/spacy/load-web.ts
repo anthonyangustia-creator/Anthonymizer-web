@@ -1,6 +1,5 @@
 import type { SpacyFiles } from "./model";
 
-const FILES = ["manifest.json", "tokenizer.json", "weights.bin", "vectors.bin", "vector_keys.bin"] as const;
 type Progress = (loaded: number, total: number) => void;
 
 /** Fetch one model file, from the browser's cache when it is there. Files are cached after the first visit, so the download happens once. */
@@ -23,12 +22,14 @@ async function fetchCached(url: string, cache: Cache | null, onBytes: (n: number
 }
 
 /** Load the exported spaCy model from `base` (a folder URL ending in "/"). Total size is known from the manifest's file sizes when given. */
-export async function loadSpacyFromUrl(base: string, onProgress?: Progress, expectedTotal = 38_000_000): Promise<SpacyFiles> {
+export async function loadSpacyFromUrl(base: string, onProgress?: Progress, expectedTotal = 25_500_000): Promise<SpacyFiles> {
   let cache: Cache | null = null;
-  try { cache = await caches.open("anonymizer-model-v1"); } catch { cache = null; }
+  try { cache = await caches.open("anonymizer-model-v2"); } catch { cache = null; }
   let loaded = 0;
   const bump = (n: number) => { loaded += n; onProgress?.(loaded, expectedTotal); };
-  const [manifest, tokenizer, weights, vectors, vectorKeys] = await Promise.all(FILES.map((f) => fetchCached(base + f, cache, bump)));
   const json = (b: ArrayBuffer) => JSON.parse(new TextDecoder().decode(b));
-  return { manifest: json(manifest), tokenizer: json(tokenizer), weights, vectors, vectorKeys };
+  const manifestBytes = await fetchCached(base + "manifest.json", cache, bump);
+  const manifest = json(manifestBytes);
+  const [tokenizer, weights, vectors, vectorKeys] = await Promise.all(["tokenizer.json", "weights.bin", manifest.vectors.file ?? "vectors.bin", "vector_keys.bin"].map((f) => fetchCached(base + f, cache, bump)));
+  return { manifest, tokenizer: json(tokenizer), weights, vectors, vectorKeys };
 }

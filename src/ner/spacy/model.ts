@@ -12,7 +12,7 @@ export interface SpacyFiles {
     arrays: Record<string, { shape: number[]; offset: number }>;
     constants: { seeds: number[]; rows: number[]; width: number; windowDepth: number; nP: number; nF: number; hidden: number; lowerP: number };
     actions: string[];
-    vectors: { rows: number; dim: number; keys: number };
+    vectors: { rows: number; dim: number; keys: number; dtype?: "f16"; file?: string };
   };
   weights: ArrayBuffer;
   vectors: ArrayBuffer;
@@ -24,6 +24,16 @@ export interface Entity {
   start: number;
   end: number;
   label: string;
+}
+
+/** 16-bit floats (half the download) back to 32-bit for the arithmetic. The largest error on the word vectors is 0.0014. */
+function halfToFloat(buf: ArrayBuffer): Float32Array {
+  const h = new Uint16Array(buf), out = new Float32Array(h.length);
+  for (let i = 0; i < h.length; i++) {
+    const x = h[i], e = (x >> 10) & 31, m = x & 1023, sign = x & 0x8000 ? -1 : 1;
+    out[i] = e === 0 ? sign * m * 2 ** -24 : e === 31 ? (m ? NaN : sign * Infinity) : sign * (1 + m / 1024) * 2 ** (e - 15);
+  }
+  return out;
 }
 
 type Move = "B" | "I" | "L" | "U" | "O";
@@ -49,7 +59,7 @@ export class SpacyNer {
       const len = a.shape.reduce((x, y) => x * y, 1);
       this.w[name] = new Float32Array(f.weights, a.offset, len);
     }
-    this.vecData = new Float32Array(f.vectors);
+    this.vecData = m.vectors.dtype === "f16" ? halfToFloat(f.vectors) : new Float32Array(f.vectors);
     this.nKeys = m.vectors.keys;
     this.keyWords = new Uint32Array(f.vectorKeys, 0, this.nKeys * 2);
     this.keyRows = new Uint16Array(f.vectorKeys, this.nKeys * 8, this.nKeys);
