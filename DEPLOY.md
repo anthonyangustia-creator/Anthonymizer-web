@@ -2,7 +2,11 @@
 
 The built site is plain static files (about 38 MB: the app, the 10 MB PDF engine, and the 25 MB name-finding model). Every file is under Cloudflare Pages' 25 MiB per-file limit, so the model lives in the same place as the app. Nothing runs on a server.
 
-## Cloudflare Pages (recommended)
+## Cloudflare, from Git (recommended)
+
+Cloudflare's dashboard now offers Create application > From Git repository (Workers with static assets); `wrangler.jsonc` in this repo tells it to serve `dist/`. Choose this repo, build command `npm run build`, deploy command `npx wrangler deploy` (the default), and keep the project name `anthonymizer-web` (it must match the name in `wrangler.jsonc`). The older Pages steps below work the same way if the Pages option is still offered.
+
+## Cloudflare Pages (older route)
 
 1. Create a free Cloudflare account and open Workers & Pages, then Create, Pages, Connect to Git. Pick this repository.
 2. Build settings: framework preset None, build command `npm run build`, build output directory `dist`, environment variable `NODE_VERSION` = `22`.
