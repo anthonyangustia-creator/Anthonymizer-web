@@ -351,12 +351,20 @@ function showDone(r: AnonymizeResult, chosen: Finding[]): void {
     const mapUrl = URL.createObjectURL(new Blob([JSON.stringify(inverseMapping(chosen, style()), null, 1)], { type: "application/json" }));
     kids.push(el("a", { class: "btn secondary", href: mapUrl, download: mapName }, "Download mapping file (contains the hidden text)"));
   }
+  // Phones: some browsers drop in-page downloads silently. The share sheet ("Save to Files", Drive, email) always works where it exists.
+  const shareable = new File([r.data as BlobPart], r.name, { type });
+  let canShare = false;
+  try { canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [shareable] }); } catch { /* not supported */ }
+  if (canShare) {
+    kids.push(btn("Share or save…", () => { navigator.share({ files: [shareable], title: r.name }).catch(() => { /* cancelled */ }); }, "secondary", { id: "share" }));
+  }
   kids.push(btn("Choose another file", () => showStart()));
   app.replaceChildren(
     banner("ok", `Done. ${r.replacements} place${r.replacements === 1 ? "" : "s"} hidden, ${r.placeholders} different tag${r.placeholders === 1 ? "" : "s"}${r.pictures ? `, ${r.pictures} picture${r.pictures === 1 ? "" : "s"} replaced` : ""}. The saved file was re-read and no hidden text was found in it.`),
     ...(r.renamed ? [banner("warn", "The original file name contained hidden text, so the name of the copy was changed too.")] : []),
     el("div", { class: "bar" }, ...kids),
-    el("p", { class: "hint" }, "Nothing left this device. Close this page to forget the file."));
+    el("p", { class: "hint" }, "Nothing left this device. Close this page to forget the file."),
+    el("p", { class: "hint" }, canShare ? "On a phone the download goes to your Downloads folder. If you cannot find it, use Share or save… and choose Files or Drive." : "The file goes to your browser's Downloads folder."));
 }
 
 startModel();
