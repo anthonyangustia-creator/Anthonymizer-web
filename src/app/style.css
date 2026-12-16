@@ -13,6 +13,7 @@ h2 { font-size: 1.15rem; margin: 28px 0 8px; }
 .hint { color: var(--muted); font-size: .92rem; }
 button, .btn, a.btn { font: inherit; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
 button.secondary, .btn.secondary { background: #fff; color: var(--accent); }
+button.icon { padding: 9px 11px; line-height: 0; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 3px solid #8bb4f2; outline-offset: 2px; }
 .row { display: grid; grid-template-columns: auto 8.5em 1fr auto; gap: 10px; align-items: baseline; padding: 8px 4px; border-bottom: 1px solid var(--line); }

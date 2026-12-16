@@ -356,7 +356,9 @@ function showDone(r: AnonymizeResult, chosen: Finding[]): void {
   let canShare = false;
   try { canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [shareable] }); } catch { /* not supported */ }
   if (canShare) {
-    kids.push(btn("Share or save…", () => { navigator.share({ files: [shareable], title: r.name }).catch(() => { /* cancelled */ }); }, "secondary", { id: "share" }));
+    const share = btn("", () => { navigator.share({ files: [shareable], title: r.name }).catch(() => { /* cancelled */ }); }, "secondary icon", { id: "share", "aria-label": "Share or save", title: "Share or save" });
+    share.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+    kids.push(share);
   }
   kids.push(btn("Choose another file", () => showStart()));
   app.replaceChildren(
@@ -364,7 +366,7 @@ function showDone(r: AnonymizeResult, chosen: Finding[]): void {
     ...(r.renamed ? [banner("warn", "The original file name contained hidden text, so the name of the copy was changed too.")] : []),
     el("div", { class: "bar" }, ...kids),
     el("p", { class: "hint" }, "Nothing left this device. Close this page to forget the file."),
-    el("p", { class: "hint" }, canShare ? "On a phone the download goes to your Downloads folder. If you cannot find it, use Share or save… and choose Files or Drive." : "The file goes to your browser's Downloads folder."));
+    el("p", { class: "hint" }, canShare ? "On a phone the download goes to your Downloads folder. If you cannot find it, tap the share icon and choose Files or Drive." : "The file goes to your browser's Downloads folder."));
 }
 
 startModel();
