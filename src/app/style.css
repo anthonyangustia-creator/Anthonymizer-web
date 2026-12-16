@@ -11,7 +11,7 @@ h2 { font-size: 1.15rem; margin: 28px 0 8px; }
 .drop.over, .drop:focus-visible { border-color: var(--accent); background: #eef4fd; outline: none; }
 .drop strong { display: block; font-size: 1.1rem; }
 .hint { color: var(--muted); font-size: .92rem; }
-button, .btn { font: inherit; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button, .btn, a.btn { font: inherit; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
 button.secondary, .btn.secondary { background: #fff; color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 3px solid #8bb4f2; outline-offset: 2px; }
@@ -40,3 +40,35 @@ button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 3px sol
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .progress > i { transition: none; } }
 @media (max-width: 640px) { .row { grid-template-columns: auto 1fr auto; } .row .tag { grid-column: 2; } .row .txt { grid-column: 1 / -1; } }
 h2.flush { margin-top: 0; }
+
+/* review modes */
+button.primary, .btn.primary { background: var(--accent); color: #fff; }
+button.link { background: none; border: 0; color: var(--accent); padding: 0 4px; text-decoration: underline; font-size: .85rem; }
+h3 { font-size: 1rem; margin: 16px 0 6px; } h3.flush { margin-top: 0; } h2.quote { overflow-wrap: anywhere; }
+fieldset.seg { border: 0; padding: 0; margin: 0 0 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+fieldset.seg legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+label.pill { border: 1px solid #9fb3c8; border-radius: 999px; padding: 6px 14px; cursor: pointer; background: #fff; }
+label.pill:has(input:checked) { background: #e3eefc; border-color: var(--accent); font-weight: 600; }
+label.pill input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label.pill:has(input:focus-visible) { outline: 3px solid #8bb4f2; outline-offset: 2px; }
+.field { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.field select, .labels input, textarea, .selbar input[type=text], .selbar select { font: inherit; padding: 6px 8px; border: 1px solid #9fb3c8; border-radius: 8px; }
+textarea { width: 100%; }
+details { margin: 12px 0; } summary { cursor: pointer; font-weight: 600; }
+.labels { display: grid; grid-template-columns: 9em 1fr; gap: 6px 10px; align-items: center; max-width: 420px; }
+.hint.warn { color: var(--warn); }
+.snippet { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fcfdff; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
+mark { background: #fff3c4; padding: 0 1px; border-radius: 2px; }
+mark.cur { background: #ffd966; font-weight: 600; } mark.dim { background: #e4e9f0; }
+.progress i.w0{width:0}.progress i.w1{width:10%}.progress i.w2{width:20%}.progress i.w3{width:30%}.progress i.w4{width:40%}.progress i.w5{width:50%}.progress i.w6{width:60%}.progress i.w7{width:70%}.progress i.w8{width:80%}.progress i.w9{width:90%}.progress i.w10{width:100%}
+.preview { display: grid; grid-template-columns: minmax(220px, 1fr) 1.4fr 1.4fr; gap: 14px; align-items: start; }
+.preview .items, .preview .pane { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px; }
+.pane { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.pane mark.on { background: #ffd1cc; cursor: pointer; } .pane mark.off { background: #d6ecd9; cursor: pointer; } mark.tagged { background: #dfe8f7; }
+.row.p { grid-template-columns: auto auto 1fr auto; padding: 6px 2px; }
+.selbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .selbar input[type=text] { flex: 1; min-width: 14em; }
+.items .row .tag { font-size: .7rem; }
+@media (max-width: 900px) { .preview { grid-template-columns: 1fr; } .preview .items, .preview .pane { max-height: 40vh; } }
+.row.p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.row.p label { flex: 1 1 8em; min-width: 8em; overflow-wrap: anywhere; }
+.preview { grid-template-columns: minmax(260px, 1.1fr) 1.3fr 1.3fr; }

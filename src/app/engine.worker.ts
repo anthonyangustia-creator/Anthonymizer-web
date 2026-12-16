@@ -33,12 +33,12 @@ self.onmessage = async (ev: MessageEvent<Request>) => {
     } else if (req.type === "analyze") {
       const t = performance.now();
       const text = await readText(req.name, req.data);
-      const findings = analyze(text, { locationLevel: "addresses", ner: ner ? toRaw(ner.recognize(text)) : [] });
+      const findings = analyze(text, { locationLevel: req.location, always: req.always, never: req.never, ner: ner ? toRaw(ner.recognize(text)) : [] });
       const result: AnalyzeResult = { text, findings, ms: performance.now() - t };
       post({ id: req.id, ok: true, result });
     } else if (req.type === "anonymize") {
       if (req.name.toLowerCase().endsWith(".pdf")) await setupPdfJs();
-      const r = await anonymizeFile(req.name, new Uint8Array(req.data), req.findings);
+      const r = await anonymizeFile(req.name, new Uint8Array(req.data), req.findings, { style: req.style });
       post({ id: req.id, ok: true, result: { name: r.name, data: r.data, replacements: r.replacements, placeholders: r.placeholders, renamed: r.renamed } }, [r.data.buffer as ArrayBuffer]);
     }
   } catch (e) {

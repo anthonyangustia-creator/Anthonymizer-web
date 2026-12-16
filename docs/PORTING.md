@@ -118,3 +118,7 @@ before the message handler exists), so MuPDF and pdf.js load on demand. An inlin
 Review screen so far: one list, "Will be hidden" (certain, ticked) and "Please check these" (uncertain, unticked), plus "Add your own".
 Not built yet: the Guided / Semi-automatic (Cautious, Balanced, Fast) / Fully automatic modes with the final preview, per-type
 tag wording, the mapping file download, pictures, batches, installable/offline use.
+
+## Review modes (browser app)
+
+`src/app/review.ts` ports the desktop semantics: findings are grouped by (type, lower-cased text); a group's score is its lowest finding score; caution thresholds Cautious 0.99 / Balanced 0.8 / Fast 0.45 decide which groups are asked about in Semi-automatic mode; Guided asks about every group; Fully automatic hides everything except ordinary dates (dates of birth are always hidden). The final preview (on by default) shows items, the original with highlights and the result, lets the person untick items, add missed text (select it or type it, with a type and an optional "always hide" entry), and add "always keep visible" entries. Settings, word lists and tag wording persist in localStorage only (`anonymizer.settings.v1`); documents are never stored. `tools/browser_test.mjs` drives all three modes in real Chrome and checks that no request leaves the local server.
