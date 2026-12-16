@@ -22,6 +22,10 @@ ADDRESS 139/140). So the port is faithful, and the remaining work is replacing s
 Rules only: structured items (email, phone, address, ID, card, IBAN, URL, case numbers, DOB) are already done;
 the 50% missing is people and organizations, which need the NER model.
 
+A tiny model-free option, `compromise` (about 300 KB, word list and grammar rules): 70.5% auto, 5.0% asked,
+6.7% partial, 17.8% missed. It misses 117 of 489 names (spaCy medium misses 39) and 95 of 234 organizations (spaCy: 21).
+Useful as a fallback and as a size reference, not enough alone.
+
 Reproduce:
 ```
 python tools/make_corpus.py corpus                       # in the desktop repo
