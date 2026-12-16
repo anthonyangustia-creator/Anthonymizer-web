@@ -77,3 +77,10 @@ mark.cur { background: #ffd966; font-weight: 600; } mark.dim { background: #e4e9
 .legal a { color: inherit; }
 
 .notice { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid var(--warn, #b26a00); background: #fff8e6; border-radius: 6px; font-size: .92rem; }
+
+/* small screens: selects and inputs never wider than their card */
+.field select, .field input[type=text] { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.field { min-width: 0; }
+.card { min-width: 0; }
+.labels input { min-width: 0; width: 100%; box-sizing: border-box; }
+@media (max-width: 520px) { .labels { grid-template-columns: 1fr; } }
