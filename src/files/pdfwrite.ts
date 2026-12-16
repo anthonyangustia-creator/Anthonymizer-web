@@ -286,9 +286,8 @@ function scrub(doc: mupdf.PDFDocument): void {
 
 
 // ---------------------------------------------------------------- pictures
-const BACKGROUND_SHARE = 0.6; // a picture covering this much of the page ...
-const BACKGROUND_TEXT = 25;  // ... with at least this many text characters on it counts as a background
-const SMALLEST_PICTURE = 16; // points squared: smaller things (spacers, tracking dots) are removed but not labelled
+const BACKGROUND_TEXT = 25;  // a picture with at least this many text characters on it is a background (panel, letterhead, template), not a photo
+const SMALLEST_SIDE = 20;    // points: thinner or smaller pictures (shadow strips, rules, corner pieces, icons) are removed without a label
 
 /** Where pictures sit on the page (placed outside the page too). The same picture drawn twice on top of itself counts once. */
 export function pictureRects(page: mupdf.Page): Rect[] {
@@ -300,7 +299,7 @@ export function pictureRects(page: mupdf.Page): Rect[] {
   for (const r of out) if (!kept.some((k) => area(r) > 0 && area(inter(r, k)) > 0.9 * Math.max(area(r), area(k)))) kept.push(r);
   return kept;
 }
-const labelled = (page: mupdf.Page, r: Rect): boolean => { const b = page.getBounds() as Rect; return meets(r, b) && area(inter(r, b)) >= SMALLEST_PICTURE; };
+const labelled = (page: mupdf.Page, r: Rect): boolean => { const b = page.getBounds() as Rect, v = inter(r, b); return meets(r, b) && v[2] - v[0] >= SMALLEST_SIDE && v[3] - v[1] >= SMALLEST_SIDE; };
 
 export function countPdfPictures(data: ArrayBuffer | Uint8Array): { pictures: number; pages: number } {
   const doc = mupdf.Document.openDocument(data instanceof Uint8Array ? data : new Uint8Array(data), "application/pdf");
@@ -328,13 +327,14 @@ function replacePictures(page: mupdf.PDFPage, next: () => string): number {
   let n = 0;
   const b = page.getBounds() as Rect;
   const chars = textChars(page);
+  let chips = 0;
   for (const r of rects.filter((x) => labelled(page, x)).sort((a, c) => a[1] - c[1] || a[0] - c[0])) {
     const v = inter(r, b), label = next();
-    // A page-sized picture with real text on top is a background (letterhead, form template, scan with a text layer), not a photo:
-    // a grey box over it would hide the whole page. The picture is still removed; a small tag in the corner shows where it was.
-    if (area(v) >= BACKGROUND_SHARE * area(b) && chars.filter((c) => c[0] >= v[0] && c[0] <= v[2] && c[1] >= v[1] && c[1] <= v[3]).length >= BACKGROUND_TEXT) {
+    // A picture with real text printed on it is a background (a card panel, letterhead, form template, a scan with a text layer), not a photo:
+    // a grey box over it would hide the text. The picture is still removed; a small tag in its bottom-left corner shows where it was.
+    if (chars.filter((c) => c[0] >= v[0] && c[0] <= v[2] && c[1] >= v[1] && c[1] <= v[3]).length >= BACKGROUND_TEXT) {
       const w = Math.min(v[2] - v[0], label.length * 5.2 + 10);
-      drawBox(page, [v[0] + 6, v[1] + 6, v[0] + 6 + w, v[1] + 18], label, 8);
+      drawBox(page, [v[0] + 6, v[3] - 18 - 13 * chips, v[0] + 6 + w, v[3] - 6 - 13 * chips++], label, 8); // bottom-left, clear of logos at the top
     } else drawBox(page, v, label, 14);
     n++;
   }

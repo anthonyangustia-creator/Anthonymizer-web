@@ -68,5 +68,11 @@ describe.skipIf(!have)("pictures", () => {
     expect(r.pictures).toBe(1);
     expect(grey(r.data)).toBeLessThan(230);
   });
+  it("PDF: a card panel behind text, shadow strips and icons: text stays readable, only real pictures get boxes", async () => {
+    const r = await anonymizePdfFile("card.pdf", readFileSync(DIR + "card.pdf"), findings);
+    expect(r.pictures).toBe(2); // the panel (a tag in its corner) and the logo (a box); strips, corner and icon are removed silently
+    expect((await countPdfPictures(r.data)).pictures).toBe(0);
+    expect(grey(r.data)).toBeGreaterThan(248); // a box over the whole panel would bring this under 245
+  });
   it("is a LeakError type when the check fails", () => { expect(new LeakError([["a", "b"]]).leaks.length).toBe(1); });
 });
