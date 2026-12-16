@@ -286,6 +286,8 @@ function scrub(doc: mupdf.PDFDocument): void {
 
 
 // ---------------------------------------------------------------- pictures
+const BACKGROUND_SHARE = 0.6; // a picture covering this much of the page ...
+const BACKGROUND_TEXT = 25;  // ... with at least this many text characters on it counts as a background
 const SMALLEST_PICTURE = 16; // points squared: smaller things (spacers, tracking dots) are removed but not labelled
 
 /** Where pictures sit on the page (placed outside the page too). The same picture drawn twice on top of itself counts once. */
@@ -295,7 +297,7 @@ export function pictureRects(page: mupdf.Page): Rect[] {
   st.walk({ onImageBlock(bbox) { out.push(bbox as Rect); } });
   st.destroy?.();
   const kept: Rect[] = [];
-  for (const r of out) if (!kept.some((k) => area(inter(r, k)) > 0.9 * Math.min(area(r), area(k)) && area(r) > 0)) kept.push(r);
+  for (const r of out) if (!kept.some((k) => area(r) > 0 && area(inter(r, k)) > 0.9 * Math.max(area(r), area(k)))) kept.push(r);
   return kept;
 }
 const labelled = (page: mupdf.Page, r: Rect): boolean => { const b = page.getBounds() as Rect; return meets(r, b) && area(inter(r, b)) >= SMALLEST_PICTURE; };
@@ -308,6 +310,15 @@ export function countPdfPictures(data: ArrayBuffer | Uint8Array): { pictures: nu
   return { pictures, pages };
 }
 
+/** Positions of the visible characters on the page (not spaces). */
+function textChars(page: mupdf.Page): Array<[number, number]> {
+  const st = page.toStructuredText(STEXT_FULL);
+  const out: Array<[number, number]> = [];
+  st.walk({ onChar(c, origin) { if (c.trim()) out.push([origin[0], origin[1]]); } });
+  st.destroy?.();
+  return out;
+}
+
 /** Remove every picture from the page (the image data goes, not just a cover) and put a grey labelled box where it was. */
 function replacePictures(page: mupdf.PDFPage, next: () => string): number {
   const rects = pictureRects(page);
@@ -316,8 +327,16 @@ function replacePictures(page: mupdf.PDFPage, next: () => string): number {
   page.applyRedactions(false, mupdf.PDFPage.REDACT_IMAGE_REMOVE, mupdf.PDFPage.REDACT_LINE_ART_NONE, mupdf.PDFPage.REDACT_TEXT_NONE);
   let n = 0;
   const b = page.getBounds() as Rect;
+  const chars = textChars(page);
   for (const r of rects.filter((x) => labelled(page, x)).sort((a, c) => a[1] - c[1] || a[0] - c[0])) {
-    const v = inter(r, b); drawBox(page, v, next(), 14); n++;
+    const v = inter(r, b), label = next();
+    // A page-sized picture with real text on top is a background (letterhead, form template, scan with a text layer), not a photo:
+    // a grey box over it would hide the whole page. The picture is still removed; a small tag in the corner shows where it was.
+    if (area(v) >= BACKGROUND_SHARE * area(b) && chars.filter((c) => c[0] >= v[0] && c[0] <= v[2] && c[1] >= v[1] && c[1] <= v[3]).length >= BACKGROUND_TEXT) {
+      const w = Math.min(v[2] - v[0], label.length * 5.2 + 10);
+      drawBox(page, [v[0] + 6, v[1] + 6, v[0] + 6 + w, v[1] + 18], label, 8);
+    } else drawBox(page, v, label, 14);
+    n++;
   }
   return n;
 }

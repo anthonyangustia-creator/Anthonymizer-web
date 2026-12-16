@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import JSZip from "jszip";
 import { anonymizeDocxFile, anonymizePdfFile, countPdfPictures, countPictures, readDocxText } from "../src/files";
 import { findDocxPictures } from "../src/redact/verifypics";
+import * as mupdf from "mupdf";
 import { LeakError } from "../src/redact/verify";
 import type { Finding } from "../src/detect/types";
 
@@ -51,6 +52,21 @@ describe.skipIf(!have)("pictures", () => {
     expect(w.pictures).toBe(3);
     const p = await anonymizePdfFile("pics.pdf", readFileSync(DIR + "pics.pdf"), []);
     expect(p.pictures).toBe(2);
+  });
+  const grey = (data: Uint8Array) => { // average brightness of page 1 (white 255, the grey boxes about 217)
+    const pm = mupdf.Document.openDocument(data, "application/pdf").loadPage(0).toPixmap(mupdf.Matrix.identity, mupdf.ColorSpace.DeviceGray, false, true);
+    const px = pm.getPixels(); let sum = 0; for (const v of px) sum += v; return sum / px.length;
+  };
+  it("PDF: a page-sized background picture is removed without greying out the page", async () => {
+    const r = await anonymizePdfFile("bg.pdf", readFileSync(DIR + "bg.pdf"), findings);
+    expect(r.pictures).toBe(2); // the background and the photo
+    expect((await countPdfPictures(r.data)).pictures).toBe(0);
+    expect(grey(r.data)).toBeGreaterThan(240); // page stays readable: white with a few small grey tags
+  });
+  it("PDF: a page that is only a picture (a scan) still becomes a grey box", async () => {
+    const r = await anonymizePdfFile("scan.pdf", readFileSync(DIR + "scan.pdf"), findings);
+    expect(r.pictures).toBe(1);
+    expect(grey(r.data)).toBeLessThan(230);
   });
   it("is a LeakError type when the check fails", () => { expect(new LeakError([["a", "b"]]).leaks.length).toBe(1); });
 });
