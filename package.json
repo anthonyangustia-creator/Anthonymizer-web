@@ -20,6 +20,7 @@
     "compromise": "^14.21.0",
     "jszip": "^3.10.2",
     "libphonenumber-js": "^1.13.18",
+    "mupdf": "^1.28.6",
     "pdfjs-dist": "^6.5.438",
     "tldts": "^7.6.9"
   }

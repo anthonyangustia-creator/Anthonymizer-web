@@ -14,3 +14,38 @@ describe.skipIf(!existsSync(pdf) || !existsSync(ref))("text PDF reader (desktop 
     await expect(readPdfText(new Uint8Array(readFileSync(pdf)).slice(0, 10))).rejects.toThrow();
   });
 });
+
+import { anonymizePdfFile, findPdfLeaks } from "../src/files";
+import { LeakError } from "../src/redact/verify";
+import type { Finding } from "../src/detect/types";
+
+const leaky = process.env.LEAKY_PDF ?? "/home/claude/work/leaky.pdf";
+const f = (text: string, type: string, start: number): Finding => ({ text, type, start, end: start + text.length, score: 0.9, level: "high" });
+
+describe.skipIf(!existsSync(leaky))("PDF writer and read-back check", () => {
+  const data = () => new Uint8Array(readFileSync(leaky));
+  const NAME = "Daniel Whitfield", EMAIL = "daniel.whitfield@examplemail.com";
+
+  it("the check finds the name in every hiding place of the untouched file", async () => {
+    const where = findPdfLeaks(data(), [NAME, EMAIL]).map(([, w]) => w).join("|");
+    expect(where).toContain("the text of page 1");
+    expect(where).toContain("the document properties");
+    expect(where).toContain("the attached files");
+    expect(where).toContain("links on page 1");
+  });
+
+  it("redacts text, hidden text, text outside the page, comments, links, properties and attachments, and passes the check", async () => {
+    const r = await anonymizePdfFile("Whitfield_CV.pdf", data(), [f(NAME, "PERSON", 1), f(EMAIL, "EMAIL_ADDRESS", 2)]);
+    expect(r.name).toBe("NAME_1_CV_anonymized.pdf");
+    expect(findPdfLeaks(r.data, [NAME, EMAIL, "Whitfield"])).toEqual([]);
+    const text = await readPdfText(r.data);
+    expect(text).toContain("Priya Natarajan"); // not approved, so it stays
+    expect(text).not.toMatch(/Whitfield/);
+    expect(text).toContain("[NAME_1]");
+  });
+
+  it("fails closed: a name hidden inside an address that was not approved is reported, never silently kept", async () => {
+    // "Daniel Whitfield" also sits inside the e-mail address. Approving only the name leaves the address, and the check says so.
+    await expect(anonymizePdfFile("x.pdf", data(), [f(NAME, "PERSON", 1)])).rejects.toBeInstanceOf(LeakError);
+  });
+});

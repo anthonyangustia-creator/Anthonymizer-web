@@ -88,5 +88,18 @@ caching, running the network off the main thread.
 | Placeholders, variant linking, whole-word matching, output file names | `src/redact/mapping.ts` | straight port of the desktop mapping half |
 | Text PDF reader (pdf.js, lines rebuilt into paragraphs) | `src/files/pdf.ts` | identical to PyMuPDF text on the desktop fixture and 4 of 6 LibreOffice-made PDFs; the other two differ only by runs of spaces collapsing to one |
 
-Not yet ported: picture replacement ([IMAGE_n]) in Word, the PDF writer and its read-back check, Word-to-PDF output, and the
-review UI. A Word file is currently returned as a .docx.
+| PDF writer (MuPDF via mupdf.js, the engine PyMuPDF wraps): prepare, find whole words, redact, grey labelled boxes, second pass, scrub | `src/files/pdfwrite.ts` | corpus PDFs and a deliberately leaky PDF (hidden text, text outside the page, comment, link, properties, attachment, bookmark) all pass the check |
+| PDF read-back check (page text without clipping, annotations, links, properties, attachments, every string in every object) | `src/redact/verifypdf.ts` | `anonymizePdfFile` returns nothing unless it passes |
+
+**Output format = input format** (decided 2026-12-16): Word in, Word out; PDF in, PDF out (`anonymizeFile` picks the writer).
+
+Learned the hard way: MuPDF's `clean` save option takes about two minutes per file in WebAssembly and, combined with
+`garbage=deduplicate`, produced a PDF with missing fonts. The writer saves with `garbage=deduplicate,compress` (read-back
+confirms the old unredacted content is gone). A regex escape of `-` is invalid in a Unicode-mode JS regex outside a
+character class, which broke every document with a hyphenated name until the PDF end-to-end run found it
+(`tests/mapping.test.ts` now covers it).
+
+Licence: mupdf.js is AGPL-3.0, like PyMuPDF in the desktop app. A hosted version must offer its source to its users.
+
+Not yet ported: picture replacement ([IMAGE_n]) in Word and PDF, the layer-name and some catalogue cleanup details of
+`_clean_pdf_names`, and the review UI.

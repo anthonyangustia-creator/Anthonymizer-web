@@ -1,9 +1,12 @@
 import { anonymizeDocx, readDocxText } from "./docx";
-import { findLeaks, verifyOrThrow } from "../redact/verify";
+import { findLeaks, verifyOrThrow, LeakError } from "../redact/verify";
+import { findPdfLeaks } from "../redact/verifypdf";
+import { anonymizePdf } from "./pdfwrite";
 import { buildMapping, outputStem } from "../redact/mapping";
 import type { Finding } from "../detect/types";
 import type { Style } from "../redact/mapping";
 
+export { findPdfLeaks, anonymizePdf };
 export { readPdfText } from "./pdf";
 export { readDocxText, anonymizeDocx, findLeaks, verifyOrThrow, buildMapping };
 
@@ -16,4 +19,24 @@ export async function anonymizeDocxFile(fileName: string, data: ArrayBuffer | Ui
   const { data: out, replacements } = await anonymizeDocx(data, mapping, opts);
   await verifyOrThrow(out, mapping); // fail closed: a leak throws and the bytes never leave this function
   return { name: stem + ".docx", data: out, replacements, placeholders: new Set(Object.values(mapping)).size, renamed, verified: true };
+}
+
+/** Anonymize a text PDF and return a PDF. The saved bytes are re-read, and nothing is returned if any original text can still be found. */
+export async function anonymizePdfFile(fileName: string, data: ArrayBuffer | Uint8Array, findings: Finding[], opts: { stripMetadata?: boolean; style?: Style } = {}): Promise<FileReport> {
+  const mapping = buildMapping(findings, opts.style);
+  const { stem, renamed } = outputStem(fileName, mapping, findings);
+  const { data: out, replacements } = anonymizePdf(data, mapping, opts);
+  let leaks;
+  try { leaks = findPdfLeaks(out, Object.keys(mapping)); }
+  catch (e) { leaks = [["(the check could not finish)", `${(e as Error).name}: ${(e as Error).message}`] as [string, string]]; }
+  if (leaks.length) throw new LeakError(leaks); // fail closed: the bytes never leave this function
+  return { name: stem + ".pdf", data: out, replacements, placeholders: new Set(Object.values(mapping)).size, renamed, verified: true };
+}
+
+/** Pick the writer by the incoming format: Word in, Word out; PDF in, PDF out. */
+export function anonymizeFile(fileName: string, data: ArrayBuffer | Uint8Array, findings: Finding[], opts: { stripMetadata?: boolean; style?: Style } = {}): Promise<FileReport> {
+  const ext = fileName.toLowerCase().split(".").pop();
+  if (ext === "docx") return anonymizeDocxFile(fileName, data, findings, opts);
+  if (ext === "pdf") return anonymizePdfFile(fileName, data, findings, opts);
+  return Promise.reject(new Error("Unsupported file type: only .docx and .pdf are supported."));
 }

@@ -92,7 +92,7 @@ export function buildMapping(findings: Pick<Finding, "text" | "type" | "start">[
 }
 
 const LETTER = "[\\p{L}\\p{N}]"; // a match must not touch one, so "Ann" never matches inside "Annual"
-const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\\/-]/g, "\\$&");
+const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"); // no "-": an escaped hyphen is invalid in a Unicode regex outside a class
 
 /** One regex for all strings, longest first, tolerant of case and runs of whitespace (or sep). Whole words only. */
 export function buildPattern(mapping: Record<string, string>, sep = "\\s+"): RegExp {
