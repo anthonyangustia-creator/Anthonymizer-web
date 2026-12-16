@@ -184,14 +184,18 @@ function fitLabel(width: number, height: number, ph: string, biggest = 11): { te
 }
 
 /** A grey box, with the label in it when there is one. Drawn as a page annotation and baked into the page content later. */
-function drawBox(page: mupdf.PDFPage, r: Rect, ph: string | null, biggest = 11): void {
+function drawBox(page: mupdf.PDFPage, r0: Rect, ph: string | null, biggest = 11): void {
+  const fit = ph ? fitLabel(r0[2] - r0[0], r0[3] - r0[1], ph, biggest) : { text: "", size: 0 };
+  // Boxes over a line of text are trimmed to stay inside the line, which can leave them thinner than a readable label.
+  // A box that carries a label is grown (centred) to the height of the label, so the label is never cut off.
+  const need = 1.25 * fit.size, cy = (r0[1] + r0[3]) / 2;
+  const r: Rect = fit.text && r0[3] - r0[1] < need ? [r0[0], cy - need / 2, r0[2], cy + need / 2] : r0;
   const box = page.createAnnotation("Square");
   box.setRect(r);
   box.setInteriorColor(GREY as any);
   box.setColor(GREY as any);
   box.setBorderWidth(0);
   box.update();
-  const fit = ph ? fitLabel(r[2] - r[0], r[3] - r[1], ph, biggest) : { text: "", size: 0 };
   if (fit.text) {
     const h = r[3] - r[1], top = r[1] + Math.max(0, (h - 1.25 * fit.size) / 2) + 0.14 * fit.size; // centre the line of text in the box
     const t = page.createAnnotation("FreeText");
