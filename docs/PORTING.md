@@ -103,3 +103,18 @@ Licence: mupdf.js is AGPL-3.0, like PyMuPDF in the desktop app. A hosted version
 
 Not yet ported: picture replacement ([IMAGE_n]) in Word and PDF, the layer-name and some catalogue cleanup details of
 `_clean_pdf_names`, and the review UI.
+
+## Browser app (first working version)
+
+`index.html`, `src/app/` (page, worker, model loader), `vite.config.ts` (adds a strict Content-Security-Policy to the build:
+the page may only talk to its own address and the model host). Tested in real Chrome with `tools/browser_test.mjs`: model loads
+and is cached, a .docx and a PDF go through upload, review, anonymize, download; no request leaves the local server and
+there are no console errors. The saved files also pass the desktop app's own `find_leaks`.
+
+Found on the way: importing MuPDF at the top of the worker kept it from ever answering (10 MB WebAssembly compile in a worker
+before the message handler exists), so MuPDF and pdf.js load on demand. An inline `style=` attribute is refused by the policy
+(`style-src 'self'`), so the page uses classes only.
+
+Review screen so far: one list, "Will be hidden" (certain, ticked) and "Please check these" (uncertain, unticked), plus "Add your own".
+Not built yet: the Guided / Semi-automatic (Cautious, Balanced, Fast) / Fully automatic modes with the final preview, per-type
+tag wording, the mapping file download, pictures, batches, installable/offline use.

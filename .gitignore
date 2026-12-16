@@ -11,3 +11,4 @@ coverage/
 tests/corpus/
 models/
 *.onnx
+public/models/

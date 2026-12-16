@@ -15,7 +15,8 @@ describe.skipIf(!existsSync(pdf) || !existsSync(ref))("text PDF reader (desktop 
   });
 });
 
-import { anonymizePdfFile, findPdfLeaks } from "../src/files";
+import { anonymizePdfFile } from "../src/files";
+import { findPdfLeaks } from "../src/redact/verifypdf";
 import { LeakError } from "../src/redact/verify";
 import type { Finding } from "../src/detect/types";
 

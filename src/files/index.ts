@@ -1,12 +1,9 @@
 import { anonymizeDocx, readDocxText } from "./docx";
 import { findLeaks, verifyOrThrow, LeakError } from "../redact/verify";
-import { findPdfLeaks } from "../redact/verifypdf";
-import { anonymizePdf } from "./pdfwrite";
 import { buildMapping, outputStem } from "../redact/mapping";
 import type { Finding } from "../detect/types";
 import type { Style } from "../redact/mapping";
 
-export { findPdfLeaks, anonymizePdf };
 export { readPdfText } from "./pdf";
 export { readDocxText, anonymizeDocx, findLeaks, verifyOrThrow, buildMapping };
 
@@ -25,6 +22,8 @@ export async function anonymizeDocxFile(fileName: string, data: ArrayBuffer | Ui
 export async function anonymizePdfFile(fileName: string, data: ArrayBuffer | Uint8Array, findings: Finding[], opts: { stripMetadata?: boolean; style?: Style } = {}): Promise<FileReport> {
   const mapping = buildMapping(findings, opts.style);
   const { stem, renamed } = outputStem(fileName, mapping, findings);
+  // MuPDF is a 10 MB WebAssembly module: loaded only when a PDF is actually saved
+  const [{ anonymizePdf }, { findPdfLeaks }] = await Promise.all([import("./pdfwrite"), import("../redact/verifypdf")]);
   const { data: out, replacements } = anonymizePdf(data, mapping, opts);
   let leaks;
   try { leaks = findPdfLeaks(out, Object.keys(mapping)); }

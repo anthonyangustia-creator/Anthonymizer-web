@@ -45,3 +45,18 @@ docs/         porting notes and decisions
 ## Hosting
 
 Static files only. Prototype on GitHub Pages; release on Cloudflare Pages with the model file on R2. Serve with a strict Content-Security-Policy so the page cannot send data to other addresses.
+
+## Running the app
+
+```
+npm install
+python3 tools/export_spacy.py <folder>     # once: writes the model files (needs spaCy + en_core_web_md)
+cp <folder>/* public/models/               # served at /models/ (git-ignored, about 38 MB)
+npm run dev                                # http://localhost:5173
+npm run build && npm run preview           # the built page, with its Content-Security-Policy
+npm run browser-test -- file.docx file.pdf # drives the built page in Chrome and lists any request that leaves the server
+```
+
+For a hosted copy, put the five model files on a static host and build with `VITE_MODEL_BASE=https://models.example.org/models/`
+(the Content-Security-Policy then allows that one address). The model files are fetched once and kept in the browser's cache.
+Everything that touches a document runs in a Web Worker (`src/app/engine.worker.ts`); MuPDF (10 MB of WebAssembly) is loaded only when a PDF is saved.
