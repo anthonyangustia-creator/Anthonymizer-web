@@ -51,7 +51,7 @@ Static files only. Prototype on GitHub Pages; release on Cloudflare Pages with t
 ```
 npm install
 python3 tools/export_spacy.py <folder>     # once: writes the model files (needs spaCy + en_core_web_md)
-cp <folder>/* public/models/               # served at /models/ (git-ignored, about 38 MB)
+cp <folder>/* public/models/               # served at /models/ (the files are committed, about 25 MB)
 npm run dev                                # http://localhost:5173
 npm run build && npm run preview           # the built page, with its Content-Security-Policy
 npm run browser-test -- file.docx file.pdf # drives the built page in Chrome and lists any request that leaves the server
@@ -60,3 +60,13 @@ npm run browser-test -- file.docx file.pdf # drives the built page in Chrome and
 For a hosted copy, put the five model files on a static host and build with `VITE_MODEL_BASE=https://models.example.org/models/`
 (the Content-Security-Policy then allows that one address). The model files are fetched once and kept in the browser's cache.
 Everything that touches a document runs in a Web Worker (`src/app/engine.worker.ts`); MuPDF (10 MB of WebAssembly) is loaded only when a PDF is saved.
+
+## Licence
+
+Copyright (C) 2026 The Anthonymizer authors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file `LICENSE` for the full text.
+
+If you run a modified copy of this program as a service that others use over a network, the AGPL requires you to offer them the complete source code of your version. The PDF engine (mupdf) is AGPL-3.0 as well; other components and the model are listed in `THIRD_PARTY_NOTICES.md`.
+
+The tool helps find and hide sensitive details but can miss some. Always check the result before sharing a document.

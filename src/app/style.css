@@ -72,3 +72,6 @@ mark.cur { background: #ffd966; font-weight: 600; } mark.dim { background: #e4e9
 .row.p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .row.p label { flex: 1 1 8em; min-width: 8em; overflow-wrap: anywhere; }
 .preview { grid-template-columns: minmax(260px, 1.1fr) 1.3fr 1.3fr; }
+
+.legal { margin: 6px 0 0; font-size: .8rem; color: #5b6b7c; }
+.legal a { color: inherit; }
