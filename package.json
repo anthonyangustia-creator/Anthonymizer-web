@@ -1,0 +1,22 @@
+{
+  "name": "anthonymizer-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-only version of Anthonymizer: on-device document anonymizer",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bench": "tsx tools/benchmark.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18",
+    "tldts": "^7.6.9"
+  }
+}
