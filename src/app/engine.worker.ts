@@ -4,7 +4,7 @@ import { analyze } from "../detect";
 import { SpacyNer } from "../ner/spacy/model";
 import { loadSpacyFromUrl } from "../ner/spacy/load-web";
 import { toRaw } from "../ner/spacy/map";
-import { anonymizeFile, readDocxText, readPdfText } from "../files";
+import { anonymizeFile, countPdfPictures, countPictures, readDocxText, readPdfText } from "../files";
 import { LeakError } from "../redact/verify";
 import type { Request, Response, AnalyzeResult } from "./protocol";
 
@@ -34,12 +34,20 @@ self.onmessage = async (ev: MessageEvent<Request>) => {
       const t = performance.now();
       const text = await readText(req.name, req.data);
       const findings = analyze(text, { locationLevel: req.location, always: req.always, never: req.never, ner: ner ? toRaw(ner.recognize(text)) : [] });
-      const result: AnalyzeResult = { text, findings, ms: performance.now() - t };
+      let pictures = 0, scanned = false;
+      try {
+        if (req.name.toLowerCase().endsWith(".pdf")) {
+          const c = await countPdfPictures(new Uint8Array(req.data));
+          pictures = c.pictures;
+          scanned = c.pages > 0 && pictures > 0 && text.replace(/\s/g, "").length < 25 * c.pages; // pictures but hardly any text: a scan
+        } else pictures = await countPictures(new Uint8Array(req.data));
+      } catch { /* counting is a convenience: the save step does its own checks */ }
+      const result: AnalyzeResult = { text, findings, ms: performance.now() - t, pictures, scanned };
       post({ id: req.id, ok: true, result });
     } else if (req.type === "anonymize") {
       if (req.name.toLowerCase().endsWith(".pdf")) await setupPdfJs();
-      const r = await anonymizeFile(req.name, new Uint8Array(req.data), req.findings, { style: req.style });
-      post({ id: req.id, ok: true, result: { name: r.name, data: r.data, replacements: r.replacements, placeholders: r.placeholders, renamed: r.renamed } }, [r.data.buffer as ArrayBuffer]);
+      const r = await anonymizeFile(req.name, new Uint8Array(req.data), req.findings, { style: req.style, pictures: req.pictures });
+      post({ id: req.id, ok: true, result: { name: r.name, data: r.data, replacements: r.replacements, pictures: r.pictures, placeholders: r.placeholders, renamed: r.renamed } }, [r.data.buffer as ArrayBuffer]);
     }
   } catch (e) {
     const id = (req as any).id as number;

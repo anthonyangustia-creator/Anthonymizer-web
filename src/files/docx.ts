@@ -4,7 +4,8 @@
  */
 import JSZip from "jszip";
 import { NS, El, children, descendants, drop, is, isEl, isW, iterW, parseXml, serialize, unwrap } from "./xml";
-import { buildPattern, lookup } from "../redact/mapping";
+import { buildPattern, lookup, makePlaceholder } from "../redact/mapping";
+import type { Style } from "../redact/mapping";
 
 // content-type suffix -> kind, in reading order (a resume often keeps the name in the page header, so headers come first)
 const KINDS: Array<[string, string]> = [["header+xml", "header"], ["document.main+xml", "body"], ["footer+xml", "footer"], ["footnotes+xml", "footnotes"], ["endnotes+xml", "endnotes"]];
@@ -299,17 +300,114 @@ async function stripHidden(d: Docx): Promise<void> {
   await dropUnreachable(d);
 }
 
-export interface AnonymizeResult { data: Uint8Array; replacements: number }
+
+// ---------------------------------------------------------------- pictures
+/** A 1x1 grey PNG. Every picture relationship that survives is pointed at it, so no original image is left in the file. */
+export const GREY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4efMmAAUaAoy1sJipAAAAAElFTkSuQmCC";
+export const GREY_PNG_PATH = "word/media/anthonymizer-grey.png";
+// relationship types that carry a picture or an embedded object (OLE, chart, SmartArt)
+const PIC_REL = ["/image", "/oleObject", "/package", "/chart", "/chartUserShapes", "/diagramData", "/diagramLayout", "/diagramQuickStyle", "/diagramColors", "/diagramDrawing", "/hdphoto"];
+const REPLACED_GRAPHIC = /\/(picture|chart|diagram|ink)$/;
+const RPR_AFTER_SHD = new Set(["fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout", "specVanish", "oMath"]);
+
+/** What a picture looks like in the text: the drawing (or old-style picture, or embedded object) that holds it, with its
+ *  fallback copy, as one unit that sits inside a run. Text boxes and plain shapes are not pictures and stay. */
+function pictureUnits(root: El): El[] {
+  const units: El[] = [];
+  const seen = new Set<El>();
+  for (const e of descendants(root)) {
+    if (e.namespaceURI !== NS.w || inFallback(e)) continue;
+    let hit = false;
+    if (e.localName === "drawing") {
+      const gd = [...descendants(e)].find((x) => x.namespaceURI === NS.a && x.localName === "graphicData");
+      hit = !!gd && REPLACED_GRAPHIC.test(gd.getAttribute("uri") ?? "");
+    } else if (e.localName === "pict") {
+      const all = [...descendants(e)];
+      hit = all.some((x) => x.namespaceURI === NS.v && x.localName === "imagedata") && !all.some((x) => x.namespaceURI === NS.v && x.localName === "textbox");
+    } else if (e.localName === "object") hit = true;
+    if (!hit) continue;
+    let unit = e;
+    const choice = unit.parentNode, alt = choice?.parentNode;
+    if (is(choice, NS.mc, "Choice") && is(alt, NS.mc, "AlternateContent")) unit = alt;
+    if (!isW(unit.parentNode, "r") || seen.has(unit)) continue;
+    seen.add(unit); units.push(unit);
+  }
+  return units;
+}
+
+export async function countPictures(data: ArrayBuffer | Uint8Array): Promise<number> {
+  const d = await Docx.open(data);
+  let n = 0;
+  for (const part of d.parts) n += pictureUnits(part.doc.documentElement).length;
+  return n;
+}
+
+function labelRun(unit: El, text: string): void {
+  const run = unit.parentNode, doc = run.ownerDocument;
+  let rPr = children(run).find((c) => isW(c, "rPr"));
+  if (!rPr) { rPr = doc.createElementNS(NS.w, "w:rPr"); run.insertBefore(rPr, run.firstChild); }
+  for (const c of children(rPr)) if (isW(c, "shd")) rPr.removeChild(c);
+  const shd = doc.createElementNS(NS.w, "w:shd");
+  shd.setAttributeNS(NS.w, "w:val", "clear"); shd.setAttributeNS(NS.w, "w:color", "auto"); shd.setAttributeNS(NS.w, "w:fill", "D9D9D9");
+  rPr.insertBefore(shd, children(rPr).find((c) => c.namespaceURI === NS.w && RPR_AFTER_SHD.has(c.localName)) ?? null);
+  const t = doc.createElementNS(NS.w, "w:t");
+  t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+  t.appendChild(doc.createTextNode(text));
+  run.replaceChild(t, unit);
+}
+
+/** Replace pictures, charts and SmartArt with grey [IMAGE_n] labels, then make sure no original image file is reachable. Returns how many were replaced. */
+async function replacePictures(d: Docx, style: Style): Promise<number> {
+  let n = 0;
+  for (const part of d.parts) {
+    const root = part.doc.documentElement;
+    for (const unit of pictureUnits(root)) labelRun(unit, makePlaceholder("IMAGE", ++n, style));
+    for (const bg of [...iterW(root, "background")]) if ([...descendants(bg)].some((x) => [...Array.from({ length: x.attributes.length }, (_, i) => x.attributes[i])].some((a) => a.namespaceURI === NS.r))) drop(bg); // page background picture
+    // relationships nothing refers to any more (the pictures that were just replaced)
+    const used = new Set<string>();
+    for (const el of descendants(root)) for (let i = 0; i < el.attributes.length; i++) { const a = el.attributes[i]; if (a.namespaceURI === NS.r || a.localName === "relid") used.add(a.value); }
+    const { doc, rels } = await readRels(d.zip, part.name);
+    for (const r of rels) if (!used.has(r.id) && PIC_REL.some((t) => r.type.endsWith(t))) drop(r.el);
+    if (doc) writeRels(d.zip, part.name, doc);
+    part.dirty = true;
+  }
+  // everything else that still names a picture (picture bullets, theme fills, text-box fills, pictures inside groups) is pointed at the grey one
+  d.zip.file(GREY_PNG_PATH, GREY_PNG_B64, { base64: true });
+  d.contentTypes.set(GREY_PNG_PATH, "image/png");
+  const ct = parseXml(await d.zip.file("[Content_Types].xml")!.async("string"));
+  if (!children(ct.documentElement).some((e) => e.localName === "Default" && e.getAttribute("Extension").toLowerCase() === "png")) {
+    const e = ct.createElementNS(NS.ct, "Default"); e.setAttribute("Extension", "png"); e.setAttribute("ContentType", "image/png");
+    ct.documentElement.insertBefore(e, ct.documentElement.firstChild);
+    d.zip.file("[Content_Types].xml", serialize(ct));
+  }
+  for (const name of Object.keys(d.zip.files)) {
+    if (!name.endsWith(".rels") || d.zip.files[name].dir) continue;
+    const doc = parseXml(await d.zip.file(name)!.async("string"));
+    let changed = false;
+    for (const el of children(doc.documentElement)) {
+      if (el.localName !== "Relationship") continue;
+      const type = el.getAttribute("Type");
+      if (type.endsWith("/image")) { el.setAttribute("Target", "/" + GREY_PNG_PATH); el.removeAttribute("TargetMode"); changed = true; }
+      else if (PIC_REL.some((t) => type.endsWith(t))) { drop(el); changed = true; }
+    }
+    if (changed) d.zip.file(name, serialize(doc));
+  }
+  return n;
+}
+
+export interface AnonymizeResult { data: Uint8Array; replacements: number; pictures: number }
 
 /** Anonymize every part a reader can see, then remove what a reader cannot see. */
-export async function anonymizeDocx(data: ArrayBuffer | Uint8Array, mapping: Record<string, string>, opts: { stripMetadata?: boolean } = {}): Promise<AnonymizeResult> {
+export async function anonymizeDocx(data: ArrayBuffer | Uint8Array, mapping: Record<string, string>, opts: { stripMetadata?: boolean; pictures?: boolean; style?: Style } = {}): Promise<AnonymizeResult> {
   const d = await Docx.open(data);
   const pat = buildPattern(mapping), repl = lookup(mapping);
   let n = 0;
   for (const part of d.parts) for (const p of paragraphs(part.doc.documentElement)) n += replaceInParagraph(p, pat, repl);
+  const pictures = opts.pictures === false ? 0 : await replacePictures(d, opts.style ?? {});
   if (opts.stripMetadata !== false) await stripHidden(d);
+  else if (opts.pictures !== false) await dropUnreachable(d);
   for (const part of d.parts) d.zip.file(part.name, serialize(part.doc));
   for (const name of Object.keys(d.zip.files)) if (d.zip.files[name].dir) delete d.zip.files[name]; // folder entries add nothing to a Word file
   const out = await d.zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
-  return { data: out, replacements: n };
+  return { data: out, replacements: n, pictures };
 }

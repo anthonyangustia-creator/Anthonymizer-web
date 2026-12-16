@@ -4,6 +4,7 @@
  * content, a grey box with the placeholder is drawn in its place, and everything a reader cannot see is removed.
  */
 import * as mupdf from "mupdf";
+import { makePlaceholder } from "../redact/mapping";
 import type { Style } from "../redact/mapping";
 import { tokenLine } from "../redact/verify";
 
@@ -283,15 +284,55 @@ function scrub(doc: mupdf.PDFDocument): void {
   for (const name of Object.keys(doc.getEmbeddedFiles())) doc.deleteEmbeddedFile(name);
 }
 
-export interface PdfResult { data: Uint8Array; replacements: number }
+
+// ---------------------------------------------------------------- pictures
+const SMALLEST_PICTURE = 16; // points squared: smaller things (spacers, tracking dots) are removed but not labelled
+
+/** Where pictures sit on the page (placed outside the page too). The same picture drawn twice on top of itself counts once. */
+export function pictureRects(page: mupdf.Page): Rect[] {
+  const st = page.toStructuredText(STEXT_FULL + ",preserve-images");
+  const out: Rect[] = [];
+  st.walk({ onImageBlock(bbox) { out.push(bbox as Rect); } });
+  st.destroy?.();
+  const kept: Rect[] = [];
+  for (const r of out) if (!kept.some((k) => area(inter(r, k)) > 0.9 * Math.min(area(r), area(k)) && area(r) > 0)) kept.push(r);
+  return kept;
+}
+const labelled = (page: mupdf.Page, r: Rect): boolean => { const b = page.getBounds() as Rect; return meets(r, b) && area(inter(r, b)) >= SMALLEST_PICTURE; };
+
+export function countPdfPictures(data: ArrayBuffer | Uint8Array): { pictures: number; pages: number } {
+  const doc = mupdf.Document.openDocument(data instanceof Uint8Array ? data : new Uint8Array(data), "application/pdf");
+  let pictures = 0;
+  const pages = doc.countPages();
+  for (let i = 0; i < pages; i++) { const page = doc.loadPage(i); pictures += pictureRects(page).filter((r) => labelled(page, r)).length; }
+  return { pictures, pages };
+}
+
+/** Remove every picture from the page (the image data goes, not just a cover) and put a grey labelled box where it was. */
+function replacePictures(page: mupdf.PDFPage, next: () => string): number {
+  const rects = pictureRects(page);
+  if (!rects.length) return 0;
+  for (const r of rects) page.createAnnotation("Redact").setRect(r);
+  page.applyRedactions(false, mupdf.PDFPage.REDACT_IMAGE_REMOVE, mupdf.PDFPage.REDACT_LINE_ART_NONE, mupdf.PDFPage.REDACT_TEXT_NONE);
+  let n = 0;
+  const b = page.getBounds() as Rect;
+  for (const r of rects.filter((x) => labelled(page, x)).sort((a, c) => a[1] - c[1] || a[0] - c[0])) {
+    const v = inter(r, b); drawBox(page, v, next(), 14); n++;
+  }
+  return n;
+}
+
+export interface PdfResult { data: Uint8Array; replacements: number; pictures: number }
 
 /** Redact every approved text, then scrub what a reader cannot see. */
-export function anonymizePdf(data: ArrayBuffer | Uint8Array, mapping: Record<string, string>, opts: { stripMetadata?: boolean; style?: Style; save?: string } = {}): PdfResult {
+export function anonymizePdf(data: ArrayBuffer | Uint8Array, mapping: Record<string, string>, opts: { stripMetadata?: boolean; style?: Style; save?: string; pictures?: boolean } = {}): PdfResult {
   const { doc, layers } = openPrepared(data);
-  let n = 0;
+  let n = 0, pics = 0;
+  const nextLabel = () => makePlaceholder("IMAGE", ++pics, opts.style);
   const pages = doc.countPages();
   for (let i = 0; i < pages; i++) {
     const page = doc.loadPage(i) as mupdf.PDFPage;
+    if (opts.pictures !== false) replacePictures(page, nextLabel);
     n += redactPage(page, mapping);
     secondPass(page, mapping);
   }
@@ -299,5 +340,5 @@ export function anonymizePdf(data: ArrayBuffer | Uint8Array, mapping: Record<str
   for (const [i, on] of layers) doc.setLayerVisible(i, on); // the document keeps its original look
   if (opts.stripMetadata !== false) scrub(doc);
   const out = doc.saveToBuffer(opts.save ?? "garbage=deduplicate,compress").asUint8Array();
-  return { data: new Uint8Array(out), replacements: n };
+  return { data: new Uint8Array(out), replacements: n, pictures: pics };
 }

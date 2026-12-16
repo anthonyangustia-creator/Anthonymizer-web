@@ -16,7 +16,7 @@ const TYPE_LABEL: Record<string, string> = {
   NRP: "Group", CUSTOM: "Your text", ID: "ID number",
 };
 // the tag names a person can reword (tag key -> what the person sees)
-const TAG_NAMES: Array<[string, string]> = [["PERSON", "Name"], ["ORG", "Company"], ["EMAIL", "Email"], ["PHONE", "Phone"], ["ADDRESS", "Address"], ["PLACE", "Place"], ["DATE", "Date"], ["DOB", "Date of birth"], ["URL", "Link"]];
+const TAG_NAMES: Array<[string, string]> = [["PERSON", "Name"], ["ORG", "Company"], ["EMAIL", "Email"], ["PHONE", "Phone"], ["ADDRESS", "Address"], ["PLACE", "Place"], ["DATE", "Date"], ["DOB", "Date of birth"], ["URL", "Link"], ["IMAGE", "Picture"]];
 const MODE_TEXT: Record<Mode, [string, string]> = {
   guided: ["Guided", "Shows each detected item one at a time, with the text around it. Best for sensitive documents. Takes longer."],
   semi: ["Semi-automatic", "Hides the confident items itself and asks only about uncertain ones."],
@@ -55,6 +55,9 @@ let groups: Group[] = [];
 let ask: Group[] = [];
 let askIndex = 0;
 let lastUrl: string | null = null;
+let pictureCount = 0;
+let notice: Node | null = null;
+const replacingPictures = () => settings.pictures && pictureCount > 0;
 
 type Child = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
@@ -129,7 +132,11 @@ function settingsCard(): HTMLElement {
   loc.addEventListener("change", () => { settings.location = loc.value as Settings["location"]; save(); });
   const mapChk = el("input", { type: "checkbox", id: "map" }); mapChk.checked = settings.saveMapping;
   mapChk.addEventListener("change", () => { settings.saveMapping = mapChk.checked; save(); });
+  const picChk = el("input", { type: "checkbox", id: "pics" }); picChk.checked = settings.pictures;
+  picChk.addEventListener("change", () => { settings.pictures = picChk.checked; save(); });
   card.append(modeBox, modeHint, cautionRow,
+    el("div", { class: "field" }, picChk, el("label", { for: "pics" }, "Replace pictures with grey [IMAGE_n] labels (recommended)")),
+    el("p", { class: "hint" }, "Covers photos, signatures and text inside pictures. Charts and SmartArt in Word files are removed the same way."),
     el("div", { class: "field" }, prev, el("label", { for: "preview" }, "Show a final preview before saving (recommended)")), warn,
     el("div", { class: "field" }, el("label", { for: "loc" }, "Places"), loc),
     el("div", { class: "field" }, mapChk, el("label", { for: "map" }, "Also offer a mapping file, to reverse the tags later")),
@@ -183,11 +190,13 @@ async function openFile(f: File): Promise<void> {
   let result: AnalyzeResult;
   try { result = await call<AnalyzeResult>({ type: "analyze", name: f.name, data, location: settings.location, always: settings.always, never: settings.never }, [data]); }
   catch (e) { showStart(banner("bad", `Could not read ${f.name}: ${(e as Error).message}`)); return; }
-  text = result.text;
-  if (!result.findings.length) { showStart(banner("warn", `Nothing was found in ${f.name}, so there is nothing to anonymize. If you expected something, check the Places setting and your word lists, or choose a different file.`)); return; }
+  text = result.text; pictureCount = result.pictures;
+  const scanNote = result.scanned ? banner("warn", "This PDF looks like a scan (pictures of pages with almost no readable text). The names in it cannot be read, so they cannot be found. Run it through OCR first, or expect the pictures to be replaced and nothing else.") : null;
+  if (!result.findings.length && !replacingPictures()) { showStart(scanNote ?? banner("warn", `Nothing was found in ${f.name}, so there is nothing to anonymize. If you expected something, check the Places setting and your word lists, or choose a different file.`)); return; }
   groups = makeGroups(result.findings);
   ask = planReview(groups, settings.mode, settings.caution);
   askIndex = 0;
+  notice = scanNote;
   if (ask.length) showGuided(); else afterReview();
 }
 
@@ -258,8 +267,8 @@ function showPreview(): void {
 
   const render = () => {
     const chosen = groups.filter((g) => g.decision).length;
-    count.textContent = `${chosen} of ${groups.length} items will be hidden`;
-    (go as HTMLButtonElement).disabled = chosen === 0;
+    count.textContent = `${chosen} of ${groups.length} items will be hidden` + (replacingPictures() ? `, ${pictureCount} picture${pictureCount === 1 ? "" : "s"} replaced` : pictureCount ? `, ${pictureCount} picture${pictureCount === 1 ? "" : "s"} kept` : "");
+    (go as HTMLButtonElement).disabled = chosen === 0 && !replacingPictures();
     orig.replaceChildren(...segments(text, groups).map((s) => {
       if (!s.group) return document.createTextNode(s.text);
       const m = el("mark", { class: s.group.decision ? "on" : "off", title: s.group.decision ? "Will be hidden. Click to keep visible." : "Stays visible. Click to hide." }, s.text);
@@ -305,6 +314,7 @@ function showPreview(): void {
 
   buildItems(); render();
   app.replaceChildren(
+    ...(notice ? [notice] : []),
     el("h2", { class: "flush" }, file!.name),
     el("p", { class: "hint" }, "Check what will be hidden. Untick anything that should stay, or click a highlight. The saved file looks like the right-hand text."),
     el("div", { class: "bar" }, go, btn("Cancel", () => showStart(banner("warn", "Cancelled. Nothing was saved."))), el("span", { class: "spacer" }), count),
@@ -318,10 +328,10 @@ function showPreview(): void {
 // ---- saving
 async function runAnonymize(): Promise<void> {
   const chosen = chosenFindings(groups);
-  if (!chosen.length) { showStart(banner("warn", "Nothing was selected, so nothing was saved.")); return; }
+  if (!chosen.length && !replacingPictures()) { showStart(banner("warn", "Nothing was selected, so nothing was saved.")); return; }
   showBusy("Hiding the selected items and checking the saved file…");
   try {
-    const r = await call<AnonymizeResult>({ type: "anonymize", name: file!.name, data: file!.data.slice(0), findings: chosen, style: style() });
+    const r = await call<AnonymizeResult>({ type: "anonymize", name: file!.name, data: file!.data.slice(0), findings: chosen, style: style(), pictures: settings.pictures });
     showDone(r, chosen);
   } catch (e) {
     const leaks = (e as any).leaks as Array<[string, string]> | undefined;
@@ -343,7 +353,7 @@ function showDone(r: AnonymizeResult, chosen: Finding[]): void {
   }
   kids.push(btn("Choose another file", () => showStart()));
   app.replaceChildren(
-    banner("ok", `Done. ${r.replacements} place${r.replacements === 1 ? "" : "s"} hidden, ${r.placeholders} different tag${r.placeholders === 1 ? "" : "s"}. The saved file was re-read and no hidden text was found in it.`),
+    banner("ok", `Done. ${r.replacements} place${r.replacements === 1 ? "" : "s"} hidden, ${r.placeholders} different tag${r.placeholders === 1 ? "" : "s"}${r.pictures ? `, ${r.pictures} picture${r.pictures === 1 ? "" : "s"} replaced` : ""}. The saved file was re-read and no hidden text was found in it.`),
     ...(r.renamed ? [banner("warn", "The original file name contained hidden text, so the name of the copy was changed too.")] : []),
     el("div", { class: "bar" }, ...kids),
     el("p", { class: "hint" }, "Nothing left this device. Close this page to forget the file."));

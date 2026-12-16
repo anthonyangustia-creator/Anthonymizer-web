@@ -101,3 +101,26 @@ export function findPdfLeaks(data: Uint8Array, originals: Iterable<string>): Lea
   }
   return out;
 }
+
+/** Pictures left in a saved PDF: image objects anywhere in the file, and images the page still draws. */
+export function findPdfPictures(data: Uint8Array): Leak[] {
+  const doc = mupdf.Document.openDocument(data, "application/pdf") as mupdf.PDFDocument;
+  const out: Leak[] = [];
+  const pages = doc.countPages();
+  for (let i = 0; i < pages; i++) {
+    const st = (doc.loadPage(i) as mupdf.PDFPage).toStructuredText(STEXT_FULL + ",preserve-images");
+    let n = 0;
+    st.walk({ onImageBlock() { n++; } });
+    if (n) out.push(["a picture", `page ${i + 1}`]);
+  }
+  const total = doc.countObjects();
+  for (let x = 1; x < total; x++) {
+    try {
+      const obj = doc.newIndirect(x).resolve();
+      if (obj.isNull() || !obj.isStream()) continue;
+      const sub = obj.get("Subtype");
+      if (sub.isName() && sub.asName() === "Image") { out.push(["a picture", `PDF object ${x}`]); break; }
+    } catch { continue; }
+  }
+  return out;
+}

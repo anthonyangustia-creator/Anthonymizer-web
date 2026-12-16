@@ -4,9 +4,9 @@ import type { Caution, Mode } from "./review";
 export interface Settings {
   mode: Mode; caution: Caution; preview: boolean; location: LocationLevel;
   numbered: boolean; brackets: boolean; labels: Record<string, string>;
-  always: string[]; never: string[]; saveMapping: boolean;
+  always: string[]; never: string[]; saveMapping: boolean; pictures: boolean;
 }
-export const DEFAULTS: Settings = { mode: "auto", caution: "balanced", preview: true, location: "addresses", numbered: true, brackets: true, labels: {}, always: [], never: [], saveMapping: false };
+export const DEFAULTS: Settings = { mode: "auto", caution: "balanced", preview: true, location: "addresses", numbered: true, brackets: true, labels: {}, always: [], never: [], saveMapping: false, pictures: true };
 const KEY = "anonymizer.settings.v1";
 
 /** Settings (never documents) are kept in this browser so the next visit starts the same way. */

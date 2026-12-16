@@ -102,6 +102,23 @@ const xml = execFileSync("unzip", ["-p", docxPath, "word/document.xml"]).toStrin
 check("word, no preview: custom tag wording used", xml.includes("[Candidate_1]"), "");
 check("word: never-list word left visible", xml.includes("Priya Natarajan"));
 
+// 5. pictures: replaced by default, kept when the setting is off, scan warning
+await fresh("auto", { preview: false });
+await page.setInputFiles("input[type=file]", "/home/claude/work/pics/pics.pdf");
+await page.waitForSelector(".banner.ok", { timeout: 60000 });
+check("pictures: done banner mentions pictures", (await page.textContent(".banner.ok")).includes("2 pictures replaced"));
+const picPdf = await download();
+check("pictures: no image left in saved PDF", execFileSync("pdfimages", ["-list", picPdf]).toString().trim().split("\n").length <= 2);
+await fresh("auto", { preview: false });
+await page.setInputFiles("input[type=file]", "/home/claude/work/pics/pics.docx");
+await page.waitForSelector(".banner.ok", { timeout: 60000 });
+check("pictures: Word done banner", (await page.textContent(".banner.ok")).includes("3 pictures replaced"));
+await fresh("auto", { preview: false });
+await page.uncheck("#pics");
+await page.setInputFiles("input[type=file]", "/home/claude/work/pics/pics.pdf");
+await page.waitForSelector(".banner.ok", { timeout: 60000 });
+check("pictures off: nothing replaced", !(await page.textContent(".banner.ok")).includes("picture"));
+
 console.log("requests outside this server:", outside, "\nconsole errors:", errors);
 console.log(failed ? `${failed} FAILED` : "all passed");
 await browser.close(); server.kill();
