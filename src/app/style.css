@@ -75,3 +75,5 @@ mark.cur { background: #ffd966; font-weight: 600; } mark.dim { background: #e4e9
 
 .legal { margin: 6px 0 0; font-size: .8rem; color: #5b6b7c; }
 .legal a { color: inherit; }
+
+.notice { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid var(--warn, #b26a00); background: #fff8e6; border-radius: 6px; font-size: .92rem; }

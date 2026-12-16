@@ -99,7 +99,7 @@ function showStart(message?: Node): void {
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer?.files?.[0]; if (f) void openFile(f); });
   input.addEventListener("change", () => { const f = input.files?.[0]; if (f) void openFile(f); });
-  app.replaceChildren(...(message ? [message] : []), drop, input, settingsCard(),
+  app.replaceChildren(...(message ? [message] : []), el("p", { class: "notice", role: "note" }, el("strong", {}, "Check the result before you share it. "), "This tool finds most names and details, but it can miss some. Use the final preview, and read the saved file once."), drop, input, settingsCard(),
     el("div", { class: "card" }, el("h2", { class: "flush" }, "How it works"),
       el("p", {}, "The app finds names, companies, addresses, emails, phone numbers, dates and ID numbers. You choose what to hide. It saves a copy of the same type (Word stays Word, PDF stays PDF) with each item replaced by a tag like [NAME_1], and removes comments, tracked changes and hidden file details. Then it re-reads the saved copy and refuses to give it to you if any hidden text is still in it.")));
 }
