@@ -4,6 +4,7 @@ import { buildMapping, outputStem } from "../redact/mapping";
 import type { Finding } from "../detect/types";
 import type { Style } from "../redact/mapping";
 
+export { readPdfText } from "./pdf";
 export { readDocxText, anonymizeDocx, findLeaks, verifyOrThrow, buildMapping };
 
 export interface FileReport { name: string; data: Uint8Array; replacements: number; placeholders: number; renamed: boolean; verified: true }

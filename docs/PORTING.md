@@ -77,3 +77,16 @@ through a newline) and long digit strings; not chased further because the benchm
 
 Not yet done: model hosting (about 38 MB; float16 vectors would roughly halve the 24 MB table), browser loading and
 caching, running the network off the main thread.
+
+## File layer
+
+| Piece | File | Status |
+|---|---|---|
+| Word reader (headers, body, footers, notes, text boxes read once) | `src/files/docx.ts` | same order and joining as desktop `_docx_text` |
+| Word writer (replace across runs, strip tracked changes, comments, link addresses, alt text, risky fields, file properties, unreachable parts) | `src/files/docx.ts` | tested on the desktop `leaky_docx.py` fixture; output opens in python-docx and LibreOffice |
+| Read-back check (every XML part, paragraph strings, text nodes, attribute values, embedded files) | `src/redact/verify.ts` | `anonymizeDocxFile` returns nothing unless the saved bytes pass |
+| Placeholders, variant linking, whole-word matching, output file names | `src/redact/mapping.ts` | straight port of the desktop mapping half |
+| Text PDF reader (pdf.js, lines rebuilt into paragraphs) | `src/files/pdf.ts` | identical to PyMuPDF text on the desktop fixture and 4 of 6 LibreOffice-made PDFs; the other two differ only by runs of spaces collapsing to one |
+
+Not yet ported: picture replacement ([IMAGE_n]) in Word, the PDF writer and its read-back check, Word-to-PDF output, and the
+review UI. A Word file is currently returned as a .docx.
