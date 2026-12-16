@@ -5,6 +5,9 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { SpacyNer } from "../src/ner/spacy/model";
+import { loadSpacyFromDir } from "../src/ner/spacy/load-node";
+import { toRaw } from "../src/ner/spacy/map";
 import { analyze } from "../src/detect";
 import type { Finding, Raw } from "../src/detect";
 
@@ -94,8 +97,12 @@ if (isMain) {
   const opt = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const nerFile = opt("--ner");
   const ner = nerFile ? (JSON.parse(readFileSync(nerFile, "utf-8")) as Record<string, Raw[]>) : undefined;
-  const res = score(corpus, (text, name) => analyze(text, { locationLevel: "addresses", ner: ner?.[name] ?? [] }));
-  console.log(report(nerFile ? `rules + NER spans from ${nerFile}` : "rules only (no NER model)", res));
+  const spacyDir = opt("--spacy");
+  let live: SpacyNer | undefined;
+  if (spacyDir) live = new SpacyNer(loadSpacyFromDir(spacyDir));
+  const res = score(corpus, (text, name) =>
+    analyze(text, { locationLevel: "addresses", ner: live ? toRaw(live.recognize(text)) : ner?.[name] ?? [] }));
+  console.log(report(spacyDir ? "rules + spaCy NER running in TypeScript" : nerFile ? `rules + NER spans from ${nerFile}` : "rules only (no NER model)", res));
   const j = opt("--json");
   if (j) writeFileSync(j, JSON.stringify(res, null, 1));
 }

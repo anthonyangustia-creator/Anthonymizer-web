@@ -59,7 +59,10 @@ export function py(src: string): string {
       if (c === "\\") {
         const n = src[i + 1] ?? "";
         i++;
-        if (n === "w") classBody += `${W}`;
+        if (n === "U" && /^[0-9a-fA-F]{8}$/.test(src.slice(i + 1, i + 9))) {
+          classBody += "\\u{" + src.slice(i + 1, i + 9).replace(/^0+(?=.)/, "") + "}";
+          i += 8;
+        } else if (n === "w") classBody += `${W}`;
         else if (n === "-" || n === "]" || n === "[" || n === "\\" || n === "^") classBody += "\\" + n;
         else if (/[A-Za-z0-9]/.test(n)) classBody += "\\" + n;
         else if (n === "/" || n === ".") classBody += n;
@@ -78,7 +81,10 @@ export function py(src: string): string {
     if (c === "\\") {
       const n = src[i + 1] ?? "";
       i++;
-      if (n === "w") out += `[${W}]`;
+      if (n === "U" && /^[0-9a-fA-F]{8}$/.test(src.slice(i + 1, i + 9))) {
+        out += "\\u{" + src.slice(i + 1, i + 9).replace(/^0+(?=.)/, "") + "}";
+        i += 8;
+      } else if (n === "w") out += `[${W}]`;
       else if (n === "W") out += `[^${W}]`;
       else if (n === "b") out += BOUNDARY;
       else if (n === "Z") out += "(?![\\s\\S])";

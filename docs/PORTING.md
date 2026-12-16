@@ -46,3 +46,34 @@ npx tsx tools/benchmark.ts corpus --ner spans.json       # with NER spans per do
 1. A browser NER model (needs a model host the sandbox can reach, see project notes).
 2. File readers and the writer with the fail-closed read-back check.
 3. Word to PDF output approach.
+
+## spaCy `en_core_web_md` NER in TypeScript (same model as the Windows app)
+
+HuggingFace is not reachable from the build sandbox and a different model would likely do worse on organisations, so the
+browser version re-implements spaCy's NER instead of swapping models. `tools/export_spacy.py` writes the weights, static
+vectors, hash tables and tokenizer rules; `src/ner/spacy/` runs them (no Python, no ONNX).
+
+| Piece | File | Check against spaCy 3.8 |
+|---|---|---|
+| MurmurHash64A, thinc embedding hashes | `hash.ts` | exact |
+| Tokenizer incl. special-case matcher, NORM/PREFIX/SUFFIX/SHAPE | `tokenizer.ts` | tokens and attributes identical on all 120 documents |
+| tok2vec (4 hash tables + static vectors, 4 residual window-CNN blocks) and greedy BILUO decoder | `model.ts` | 2,109 of 2,133 entities identical (98.9%) |
+
+Details that cost time: spaCy's string store gives words like `X`, `mark`, `PERSON` small fixed symbol ids instead of
+hashes, so `strId` has to look them up first (`symbols` in `tokenizer.json`); special-case rules such as `'s` are applied
+after chunk tokenisation by a phrase matcher, not only inside the affix loop.
+
+Corpus benchmark, rules + NER:
+
+| NER | auto | asked | partial | missed |
+|---|---|---|---|---|
+| desktop (full spaCy pipeline, with parser) | 78.8% | 11.5% | 4.6% | 5.1% |
+| spaCy NER-only (no parser) | 78.5% | 11.6% | 4.5% | 5.4% |
+| **TypeScript re-implementation** | **78.5%** | 11.4% | 4.6% | 5.5% |
+| compromise (no model, 300 KB) | 70.5% | 5.0% | 6.7% | 17.8% |
+
+Speed: about 0.1 s per document in Node. The 24 differing entities sit around whitespace tokens (an entity running
+through a newline) and long digit strings; not chased further because the benchmark does not move.
+
+Not yet done: model hosting (about 38 MB; float16 vectors would roughly halve the 24 MB table), browser loading and
+caching, running the network off the main thread.
