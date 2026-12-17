@@ -64,8 +64,9 @@ mark.cur { background: #ffd966; font-weight: 600; } mark.dim { background: #e4e9
 .progress i.w0{width:0}.progress i.w1{width:10%}.progress i.w2{width:20%}.progress i.w3{width:30%}.progress i.w4{width:40%}.progress i.w5{width:50%}.progress i.w6{width:60%}.progress i.w7{width:70%}.progress i.w8{width:80%}.progress i.w9{width:90%}.progress i.w10{width:100%}
 .preview { display: grid; grid-template-columns: minmax(220px, 1fr) 1.4fr 1.4fr; gap: 14px; align-items: start; }
 .preview .items, .preview .pane { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px; }
-.pane { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.pane { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
 .pane mark.on { background: #ffd1cc; cursor: pointer; } .pane mark.off { background: #d6ecd9; cursor: pointer; } mark.tagged { background: #dfe8f7; }
+.pane mark.flash { outline: 2px solid #1f5fbf; outline-offset: 1px; }
 .row.p { grid-template-columns: auto auto 1fr auto; padding: 6px 2px; }
 .selbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .selbar input[type=text] { flex: 1; min-width: 14em; }
 .items .row .tag { font-size: .7rem; }

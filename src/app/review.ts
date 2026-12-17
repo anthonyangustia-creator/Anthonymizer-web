@@ -87,6 +87,12 @@ export function previewText(text: string, groups: Group[], style?: Style): strin
   return chosen.length ? replaceText(text, buildMapping(chosen, style)) : text;
 }
 
+/** The tag a ticked group turns into in the saved text, or null when it stays visible. */
+export function tagOf(groups: Group[], g: Group, style?: Style): string | null {
+  if (!g.decision) return null;
+  return buildMapping(chosenFindings(groups), style)[g.findings[0].text] ?? null;
+}
+
 /** Non-overlapping stretches of the original text for the highlighted view: plain text, or a group's place. */
 export interface Segment { text: string; group: Group | null }
 export function segments(text: string, groups: Group[]): Segment[] {

@@ -2,7 +2,7 @@
 import { initPwa } from "./pwa";
 import type { Finding } from "../detect/types";
 import type { AnalyzeResult, AnonymizeResult, Body, Request, Response } from "./protocol";
-import { chosenFindings, editGroup, groupScore, groupText, inverseMapping, makeGroups, markText, planReview, previewText, segments } from "./review";
+import { chosenFindings, editGroup, groupScore, groupText, inverseMapping, makeGroups, markText, planReview, previewText, segments, tagOf } from "./review";
 import type { Caution, Group, Mode } from "./review";
 import { clearSettings, loadSettings, saveSettings } from "./settings";
 import type { Settings } from "./settings";
@@ -266,25 +266,46 @@ function showPreview(): void {
   const sel = el("div", { class: "selbar", hidden: "", role: "group", "aria-label": "Hide selected text" });
   const selNote = el("p", { class: "hint", role: "status" });
 
+  // After a tick, both text panes jump to the item and flash it, so the change is always in view.
+  const flash = (pane: HTMLElement, node: Element | null) => {
+    if (!(node instanceof HTMLElement)) return;
+    pane.scrollTop = Math.max(0, node.offsetTop - pane.clientHeight / 2);
+    node.classList.add("flash");
+    setTimeout(() => node.classList.remove("flash"), 1400);
+  };
+  const reveal = (g: Group) => {
+    const first = firstMark.get(g.key) ?? null;
+    flash(orig, first);
+    const tag = tagOf(groups, g, style());
+    const hit = tag ? [...result.querySelectorAll("mark.tagged")].find((m) => m.textContent === tag) ?? null : null;
+    if (hit) flash(result, hit);
+    else if (first instanceof HTMLElement) result.scrollTop = Math.max(0, (first.offsetTop / Math.max(1, orig.scrollHeight)) * result.scrollHeight - result.clientHeight / 2); // kept visible: same place in the text
+  };
+
+  const firstMark = new Map<string, HTMLElement>(); // the first highlighted place of each item in the original
   const render = () => {
+    firstMark.clear();
+    const keepO = orig.scrollTop, keepR = result.scrollTop;
     const chosen = groups.filter((g) => g.decision).length;
     count.textContent = `${chosen} of ${groups.length} items will be hidden` + (replacingPictures() ? `, ${pictureCount} picture${pictureCount === 1 ? "" : "s"} replaced` : pictureCount ? `, ${pictureCount} picture${pictureCount === 1 ? "" : "s"} kept` : "");
     (go as HTMLButtonElement).disabled = chosen === 0 && !replacingPictures();
     orig.replaceChildren(...segments(text, groups).map((s) => {
       if (!s.group) return document.createTextNode(s.text);
       const m = el("mark", { class: s.group.decision ? "on" : "off", title: s.group.decision ? "Will be hidden. Click to keep visible." : "Stays visible. Click to hide." }, s.text);
+      if (!firstMark.has(s.group.key)) firstMark.set(s.group.key, m);
       m.addEventListener("click", () => { s.group!.decision = !s.group!.decision; render(); });
       return m;
     }));
     const out = previewText(text, groups, style());
     result.replaceChildren(...out.split(/(\[[^\]\n]{1,40}\])/).map((p) => (/^\[[^\]\n]{1,40}\]$/.test(p) ? el("mark", { class: "tagged" }, p) : document.createTextNode(p))));
     for (const row of itemsBox.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) { const g = groups.find((x) => x.key === row.dataset.k); if (g) row.checked = !!g.decision; }
+    orig.scrollTop = keepO; result.scrollTop = keepR; // a redraw must not throw the reader back to the top
   };
   const buildItems = () => {
     itemsBox.replaceChildren(...groups.map((g, i) => {
       const id = "p" + i;
       const cb = el("input", { type: "checkbox", id, "data-k": g.key }); cb.checked = !!g.decision;
-      cb.addEventListener("change", () => { g.decision = cb.checked; render(); });
+      cb.addEventListener("change", () => { g.decision = cb.checked; render(); reveal(g); });
       const never = btn("Always keep visible", () => {
         g.decision = false; const t = groupText(g);
         if (!settings.never.some((w) => w.toLowerCase() === t.toLowerCase())) { settings.never.push(t); save(); }
