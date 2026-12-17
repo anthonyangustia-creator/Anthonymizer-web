@@ -32,7 +32,7 @@ function serviceWorker(): Plugin {
     apply: "build",
     closeBundle() {
       const out = "dist";
-      const files = walk(out).filter((f) => !f.startsWith("/models/") && f !== "/sw.js" && f !== "/_headers").sort();
+      const files = walk(out).filter((f) => !f.startsWith("/models/") && f !== "/sw.js" && f !== "/_headers" && f !== "/index.html").sort();
       const h = createHash("sha256");
       for (const f of files) h.update(f).update(readFileSync(join(out, f)));
       const list = ["/", ...files];
