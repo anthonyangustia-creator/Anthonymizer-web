@@ -22,6 +22,18 @@ describe("python regex translation", () => {
   });
 });
 
+describe("dates are not phone numbers", () => {
+  it("leaves full numeric dates alone", () => {
+    for (const t of ["05-11-2026", "11/05/2026", "2026-11-05", "5.11.2026"]) {
+      expect(patternResults(`Due date: ${t}`).some((r) => r.type === "PHONE_NUMBER"), t).toBe(false);
+    }
+  });
+  it("still finds real phone numbers", () => {
+    expect(patternResults("Call +64 21 555 0142 today").some((r) => r.type === "PHONE_NUMBER")).toBe(true);
+    expect(patternResults("Phone: 212-555-0142").some((r) => r.type === "PHONE_NUMBER")).toBe(true);
+  });
+});
+
 describe("pattern recognizers", () => {
   it("finds emails, cards, IBANs and case numbers", () => {
     const t = "mail a.b@gmail.com card 4111 1111 1111 1111 iban DE89 3704 0044 0532 0130 00 case AB-2024-0012345";

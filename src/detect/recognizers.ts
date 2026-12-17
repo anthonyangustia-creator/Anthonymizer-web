@@ -75,6 +75,17 @@ const URL_PATTERNS: Pattern[] = [
 const urlRecognizer = (text: string) => run("URL", URL_PATTERNS, text);
 
 // ---- phone (libphonenumber, the same library family Presidio uses)
+/** A full numeric date (day-month-year, month-day-year or year-month-day, one kind of separator, a plausible day and month). */
+export function looksLikeDate(t: string): boolean {
+  const m = /^(\d{1,4})([-./])(\d{1,2})\2(\d{1,4})$/.exec(t.trim());
+  if (!m) return false;
+  const [a, b, c] = [Number(m[1]), Number(m[3]), Number(m[4])];
+  const year = (n: number, len: number) => len === 4 && n >= 1900 && n <= 2100;
+  const dm = (x: number, y: number) => (x >= 1 && x <= 31 && y >= 1 && y <= 12);
+  if (year(c, m[4].length)) return dm(a, b) || dm(b, a); // 05-11-2026 or 11-05-2026
+  if (year(a, m[1].length)) return dm(c, b) || dm(b, c); // 2026-11-05
+  return false;
+}
 const PHONE_REGIONS: CountryCode[] = ["US", "GB", "DE", "FR", "IL", "IN", "CA", "BR"];
 function phoneRecognizer(text: string): Raw[] {
   const out: Raw[] = [];
@@ -84,6 +95,7 @@ function phoneRecognizer(text: string): Raw[] {
       // newer phone metadata accepts some Israeli-style 8-digit numbers: "(2005 - 2007" is a year range, not a phone number
       if ((text.slice(f.startsAt, f.endsAt).match(/\d/g) ?? []).length < 7) continue; // amounts like "7213.00"
       if (/^\(?\s*\d{4}\s*[-\u2013\u2014]\s*\d{4}\s*\)?$/.test(text.slice(f.startsAt, f.endsAt))) continue;
+      if (looksLikeDate(text.slice(f.startsAt, f.endsAt))) continue; // "05-11-2026" is accepted as a number by some regions' metadata
       out.push({ type: "PHONE_NUMBER", start: f.startsAt, end: f.endsAt, score: 0.4 });
     }
   }
