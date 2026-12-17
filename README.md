@@ -4,6 +4,10 @@ Browser-only version of Anthonymizer, an on-device document anonymizer for Word 
 
 Everything runs in the browser. Documents are never uploaded, and there is no backend. The site is static files only.
 
+## Offline and installing
+
+The built site registers a small service worker (`sw.js`, generated at build time) that keeps the app files on the device, so the app opens and works without a connection after the first visit. The model keeps its own cache. A new version waits until the user taps "Reload to update". `tools/offline_check.mjs` and `tools/update_check.mjs` test both in real Chrome.
+
 ## Status
 
 Baseline. This commit (tag `baseline`) is an empty skeleton so later work can be compared against a fixed starting point. No detection code yet.

@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!--csp-->
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1f5fbf">
   <title>Anthonymizer: hide names and details in a document, on your own device</title>
   <link rel="stylesheet" href="/src/app/style.css">
 </head>
@@ -13,8 +16,11 @@
     <h1>Anthonymizer</h1>
     <p class="promise">Your document never leaves this device. Nothing is uploaded.</p>
   </header>
+  <div id="update" class="banner warn" role="status" hidden>A new version is available. <button type="button" id="update-btn" class="secondary">Reload to update</button></div>
   <main id="app" aria-live="polite"></main>
   <footer class="foot"><span id="model-status">Starting…</span>
+    <p id="offline" class="hint" hidden></p>
+    <p id="install" class="hint" hidden></p>
     <p class="legal">Free software under the <a href="https://github.com/anthonyangustia-creator/Anthonymizer-web/blob/main/LICENSE" rel="noopener noreferrer">GNU AGPL-3.0</a> · <a href="https://github.com/anthonyangustia-creator/Anthonymizer-web" rel="noopener noreferrer">Source code</a> · <a href="https://github.com/anthonyangustia-creator/Anthonymizer-web/blob/main/THIRD_PARTY_NOTICES.md" rel="noopener noreferrer">Third-party notices</a></p></footer>
   <script type="module" src="/src/app/main.ts"></script>
 </body>

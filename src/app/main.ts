@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { initPwa } from "./pwa";
 import type { Finding } from "../detect/types";
 import type { AnalyzeResult, AnonymizeResult, Body, Request, Response } from "./protocol";
 import { chosenFindings, editGroup, groupScore, groupText, inverseMapping, makeGroups, markText, planReview, previewText, segments } from "./review";
@@ -371,4 +372,5 @@ function showDone(r: AnonymizeResult, chosen: Finding[]): void {
 
 startModel();
 showStart();
+initPwa(modelReady!);
 void modelOk;
