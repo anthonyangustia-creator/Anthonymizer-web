@@ -22,6 +22,21 @@ describe("python regex translation", () => {
   });
 });
 
+describe("menu paths are not names", () => {
+  it("drops a model entity that contains an arrow", () => {
+    const text = "Go to My Services \u2192 School Application \u2192 Compare to continue.";
+    const s = text.indexOf("My Services");
+    const ner = [{ type: "ORGANIZATION", start: s, end: text.indexOf(" to continue"), score: 0.85 }];
+    expect(analyze(text, { ner }).some((f) => f.type === "ORGANIZATION")).toBe(false);
+  });
+  it("keeps an ordinary company", () => {
+    const text = "She worked at Harbour Logistics Ltd for three years.";
+    const s = text.indexOf("Harbour");
+    const ner = [{ type: "ORGANIZATION", start: s, end: s + "Harbour Logistics Ltd".length, score: 0.85 }];
+    expect(analyze(text, { ner }).some((f) => f.type === "ORGANIZATION")).toBe(true);
+  });
+});
+
 describe("dates are not phone numbers", () => {
   it("leaves full numeric dates alone", () => {
     for (const t of ["05-11-2026", "11/05/2026", "2026-11-05", "5.11.2026"]) {
