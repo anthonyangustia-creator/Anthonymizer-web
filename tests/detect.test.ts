@@ -37,6 +37,16 @@ describe("menu paths are not names", () => {
   });
 });
 
+describe("fragments are not names", () => {
+  it("drops date-format placeholders and entities that start with punctuation", () => {
+    const text = "All dates are shown as DD-MM-YYYY in this report.";
+    const s = text.indexOf("-MM-YYYY");
+    for (const [a, b] of [[s, s + 8], [text.indexOf("DD-MM"), text.indexOf(" in this")]]) {
+      expect(analyze(text, { ner: [{ type: "PERSON", start: a, end: b, score: 0.85 }] }).some((f) => f.type === "PERSON")).toBe(false);
+    }
+  });
+});
+
 describe("dates are not phone numbers", () => {
   it("leaves full numeric dates alone", () => {
     for (const t of ["05-11-2026", "11/05/2026", "2026-11-05", "5.11.2026"]) {

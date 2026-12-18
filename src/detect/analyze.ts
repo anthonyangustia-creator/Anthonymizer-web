@@ -214,6 +214,7 @@ export function analyze(text: string, opts: AnalyzeOptions = {}): Finding[] {
     if (["ORGANIZATION", "LOCATION", "NRP"].includes(typ) && /^[A-Z][a-z]{3,}$/.test(t) && hasWord(t.toLowerCase(), text) && !COMPANY_WORDS_OK.has(t.toLowerCase())) continue; // "Offer" is a defined term or heading
     if (["PERSON", "ORGANIZATION", "LOCATION", "NRP"].includes(typ) && /^(?:[\p{L}\p{N}_][  ]){2,}[\p{L}\p{N}_]$/u.test(t)) continue; // letter-spaced heading text
     if (["PERSON", "ORGANIZATION", "LOCATION", "NRP"].includes(typ) && /[\u2192\u2794\u279c\u279d\u279e\u27f6\u00bb\u203a]|\s>\s/.test(t)) continue; // a menu path ("My Services → Apply → Compare"), not a name
+    if (["PERSON", "ORGANIZATION", "LOCATION", "NRP"].includes(typ) && (/^[^\p{L}\p{N}]/u.test(t) || /^(?:DD|MM|YY|YYYY)(?:[-/.](?:DD|MM|YY|YYYY))+$/i.test(t))) continue; // a fragment that starts with punctuation, or a date format such as "DD-MM-YYYY", is not a name
     if (["PERSON", "ORGANIZATION", "LOCATION", "NRP"].includes(typ)) {
       const ls = text.lastIndexOf("\n", r.start - 1) + 1;
       let le = text.indexOf("\n", r.end);
